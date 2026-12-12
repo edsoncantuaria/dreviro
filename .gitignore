@@ -1,0 +1,9 @@
+node_modules/
+dist/
+capturas/
+test-results/
+playwright-report/
+.env
+*.db
+*.db-journal
+data/
