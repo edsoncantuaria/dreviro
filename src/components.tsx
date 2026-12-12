@@ -1,0 +1,159 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+export function Info({ text, label }: { text: string; label: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="info-wrap">
+      <button type="button" className="info-btn" aria-label={label} aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}>ⓘ</button>
+      {open && <span className="info-pop" role="note">{text}</span>}
+    </span>
+  );
+}
+
+export interface Option { value: string; label: string }
+
+export function Select({ value, options, onChange, label }: {
+  value: string; options: Option[]; onChange: (v: string) => void; label: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
+  const current = options.find((o) => o.value === value);
+  return (
+    <div className="select" ref={ref}>
+      <button type="button" className="select-btn" aria-haspopup="listbox" aria-expanded={open}
+        aria-label={label} onClick={() => setOpen((v) => !v)}>
+        <span>{current?.label ?? value}</span><span aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <ul className="select-list" role="listbox" aria-label={label}>
+          {options.map((o) => (
+            <li key={o.value}>
+              <button type="button" role="option" aria-selected={o.value === value}
+                className={o.value === value ? "select-opt selected" : "select-opt"}
+                onClick={() => { onChange(o.value); setOpen(false); }}>{o.label}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function Modal({ heading, children, onClose, closeLabel }: {
+  heading: string; children: ReactNode; onClose: () => void; closeLabel: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>("input, button")?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={heading} ref={ref}>
+        <div className="modal-head">
+          <h2>{heading}</h2>
+          <button type="button" className="icon-btn" aria-label={closeLabel} onClick={onClose}>×</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export interface ToastMsg { id: number; kind: "ok" | "warn" | "err"; text: string }
+
+export function Toasts({ items }: { items: ToastMsg[] }) {
+  return (
+    <div className="toasts" aria-live="polite">
+      {items.map((t) => (
+        <div key={t.id} className={`toast toast-${t.kind}`} role="status">
+          <span aria-hidden="true">{t.kind === "ok" ? "✓" : t.kind === "warn" ? "!" : "×"}</span> {t.text}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Switch({ checked, onChange, label, yes, no }: {
+  checked: boolean; onChange: (v: boolean) => void; label: string; yes: string; no: string;
+}) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label}
+      className={checked ? "switch on" : "switch"} onClick={() => onChange(!checked)}>
+      <span className="switch-knob" aria-hidden="true" />
+      <span className="switch-text">{checked ? yes : no}</span>
+    </button>
+  );
+}
+
+export function DatePicker({ value, onChange, label, months }: {
+  value: string; onChange: (v: string) => void; label: string; months: string[];
+}) {
+  const [open, setOpen] = useState(false);
+  const base = value ? new Date(`${value}T12:00:00`) : new Date();
+  const [view, setView] = useState({ y: base.getFullYear(), m: base.getMonth() });
+  const first = new Date(view.y, view.m, 1);
+  const days = new Date(view.y, view.m + 1, 0).getDate();
+  const cells: (number | null)[] = [
+    ...Array.from({ length: first.getDay() }, () => null),
+    ...Array.from({ length: days }, (_, i) => i + 1),
+  ];
+  const pick = (d: number) => {
+    const mm = String(view.m + 1).padStart(2, "0");
+    const dd = String(d).padStart(2, "0");
+    onChange(`${view.y}-${mm}-${dd}`);
+    setOpen(false);
+  };
+  return (
+    <div className="datepicker">
+      <button type="button" className="input date-btn" aria-label={label} aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}>
+        {value || "—"} <span aria-hidden="true">▦</span>
+      </button>
+      {open && (
+        <div className="calendar" role="dialog" aria-label={label}>
+          <div className="calendar-head">
+            <button type="button" className="icon-btn" aria-label="‹"
+              onClick={() => setView((v) => ({ y: v.m === 0 ? v.y - 1 : v.y, m: (v.m + 11) % 12 }))}>‹</button>
+            <strong>{months[view.m]} {view.y}</strong>
+            <button type="button" className="icon-btn" aria-label="›"
+              onClick={() => setView((v) => ({ y: v.m === 11 ? v.y + 1 : v.y, m: (v.m + 1) % 12 }))}>›</button>
+          </div>
+          <div className="calendar-grid">
+            {cells.map((d, i) => d === null
+              ? <span key={`e${i}`} />
+              : <button key={d} type="button" className="calendar-day" onClick={() => pick(d)}>{d}</button>)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function FileButton({ label, accept, onFile, fileName }: {
+  label: string; accept: string; onFile: (f: File) => void; fileName?: string;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <div className="file-btn-wrap">
+      <button type="button" className="btn btn-ghost file-btn" onClick={() => ref.current?.click()}>
+        <span aria-hidden="true">⇪</span> {label}
+      </button>
+      {fileName && <span className="file-name">{fileName}</span>}
+      <input ref={ref} type="file" accept={accept} className="visually-hidden" tabIndex={-1} aria-hidden="true"
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
+    </div>
+  );
+}
+
+export function Spinner({ label }: { label: string }) {
+  return <span className="spinner" role="status" aria-label={label}><span className="spinner-ring" aria-hidden="true" />{label}</span>;
+}

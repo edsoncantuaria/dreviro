@@ -1,0 +1,396 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { api, type Migration, type User, type Workspace } from "./api";
+import { FileButton, Select, Toasts, type ToastMsg } from "./components";
+import { dict, type Lang } from "./i18n";
+import { BillingView, ImportView, PlansView, ReportView, TableView, errorText, type Notify } from "./views";
+
+type View = "sheet" | "import" | "table" | "report" | "plans" | "account";
+type AuthMode = "login" | "register" | "forgot" | "reset";
+
+const TYPE_ROWS: [string, string, string][] = [
+  ["Texto / Text", "text", "—"],
+  ["Memo / Long Text", "longtext", "—"],
+  ["Número / Number", "integer / number", "—"],
+  ["Moeda / Currency", "money", "—"],
+  ["Data/Hora / Date/Time", "date", "—"],
+  ["Sim/Não / Yes/No", "boolean", "—"],
+  ["Anexo / OLE Object", "binary", "!"],
+];
+
+export default function App() {
+  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("datvik-lang") as Lang) || "pt");
+  const t = dict[lang];
+  const [user, setUser] = useState<User | null>(null);
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [migrations, setMigrations] = useState<Migration[]>([]);
+  const [view, setView] = useState<View>("sheet");
+  const [migrationId, setMigrationId] = useState<number | null>(null);
+  const [tableId, setTableId] = useState<number | null>(null);
+  const [toasts, setToasts] = useState<ToastMsg[]>([]);
+  const resetToken = useMemo(() => new URLSearchParams(window.location.search).get("reset"), []);
+
+  const notify: Notify = useCallback((kind, text) => {
+    const id = Date.now() + Math.random();
+    setToasts((items) => [...items, { id, kind, text }]);
+    setTimeout(() => setToasts((items) => items.filter((i) => i.id !== id)), 4200);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const [ws, ms] = await Promise.all([api.workspaces(), api.migrations()]);
+    setWorkspaces(ws.workspaces);
+    setMigrations(ms.migrations);
+    if (ms.migrations[0]) setMigrationId((cur) => cur ?? ms.migrations[0]!.id);
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("datvik-lang", lang);
+    document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
+  }, [lang]);
+
+  useEffect(() => {
+    if (resetToken) { setAuthMode("reset"); return; }
+    api.me().then(async (r) => { setUser(r.user); await refresh(); }).catch(() => undefined);
+  }, [refresh, resetToken]);
+
+  const migration = migrations.find((m) => m.id === migrationId) ?? migrations[0];
+  const table = migration?.tables.find((tb) => tb.id === tableId) ?? migration?.tables[0];
+  const workspace = workspaces[0];
+
+  const langSelect = (
+    <Select label={t.language} value={lang} onChange={(v) => setLang(v as Lang)}
+      options={[{ value: "pt", label: "Português" }, { value: "en", label: "English" }, { value: "es", label: "Español" }]} />
+  );
+
+  if (!user) {
+    return (
+      <div className="landing">
+        <div className="landing-inner">
+          <header className="landing-top">
+            <div className="brand">
+              <img src="/favicon.svg" alt="" />
+              <span>Datvik<small>{t.tagline}</small></span>
+            </div>
+            <span className="spacer" />
+            {langSelect}
+            <button type="button" className="btn btn-outline-light" onClick={() => setAuthMode("login")}>{t.enter}</button>
+          </header>
+
+          {authMode ? (
+            <AuthCard t={t} mode={authMode} setMode={setAuthMode} resetToken={resetToken}
+              onDone={async (u) => { setUser(u); setAuthMode(null); await refresh(); }} notify={notify} />
+          ) : (
+            <>
+              <section className="hero">
+                <h1>{t.heroTitle}</h1>
+                <p>{t.heroSub}</p>
+                <div className="hero-actions">
+                  <button type="button" className="btn btn-amber" onClick={() => setAuthMode("register")}>{t.start}</button>
+                  <button type="button" className="btn btn-outline-light" onClick={() => setAuthMode("login")}>{t.enter}</button>
+                </div>
+              </section>
+
+              <div className="binder" aria-hidden="true">
+                <div className="binder-tabs">
+                  <span className="binder-tab active">Clientes</span>
+                  <span className="binder-tab">Pedidos</span>
+                  <span className="binder-tab">Produtos</span>
+                </div>
+                <div className="sheet">
+                  <h2>Clientes</h2>
+                  <p className="sheet-sub">.accdb → web · {t.migrated.toLowerCase()}</p>
+                  <div className="data-wrap" style={{ marginTop: 16 }}>
+                    <table className="data">
+                      <thead><tr>
+                        <th><button type="button" tabIndex={-1}>Nome</button></th>
+                        <th><button type="button" tabIndex={-1}>Cidade</button></th>
+                        <th className="num"><button type="button" tabIndex={-1}>Saldo</button></th>
+                        <th><button type="button" tabIndex={-1}>Ativo</button></th>
+                      </tr></thead>
+                      <tbody>
+                        <tr><td>Padaria Central</td><td>São Paulo</td><td className="num">R$ 1.240,00</td><td><span className="tag tag-ok">✓ {t.yes}</span></td></tr>
+                        <tr><td>Oficina do Bairro</td><td>Campinas</td><td className="num">R$ 860,50</td><td><span className="tag tag-ok">✓ {t.yes}</span></td></tr>
+                        <tr><td>Papelaria Sul</td><td>Curitiba</td><td className="num">R$ 0,00</td><td><span className="tag tag-type">{t.no}</span></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <section className="block">
+                <h2>{t.howTitle}</h2>
+                <div className="steps">
+                  <div className="step"><b>01</b><h3>{t.step1}</h3><p>{t.step1d}</p></div>
+                  <div className="step"><b>02</b><h3>{t.step2}</h3><p>{t.step2d}</p></div>
+                  <div className="step"><b>03</b><h3>{t.step3}</h3><p>{t.step3d}</p></div>
+                </div>
+              </section>
+
+              <section className="block">
+                <h2>{t.mappingTitle}</h2>
+                <div className="map-wrap"><table className="map-table">
+                  <thead><tr><th>{t.accessType}</th><th>{t.webType}</th><th>{t.note}</th></tr></thead>
+                  <tbody>
+                    {TYPE_ROWS.map(([a, w, n]) => (
+                      <tr key={a}><td>{a}</td><td><span className="tag tag-type">{w}</span></td>
+                        <td>{n === "!" ? <span className="tag tag-warn">! {t.binaryNote}</span> : n}</td></tr>
+                    ))}
+                  </tbody>
+                </table></div>
+              </section>
+
+              <section className="block">
+                <h2>{t.plansTitle}</h2>
+                <PlansView t={t} onChoose={() => setAuthMode("register")} />
+              </section>
+            </>
+          )}
+        </div>
+        <Toasts items={toasts} />
+      </div>
+    );
+  }
+
+  const navItems: { view: View; label: string }[] = [
+    { view: "sheet", label: t.sheet },
+    { view: "import", label: t.importTitle },
+    { view: "report", label: t.report },
+    { view: "plans", label: t.plans },
+    { view: "account", label: t.account },
+  ];
+
+  return (
+    <div className="app">
+      <aside className="app-tabs">
+        <div className="app-brand"><img src="/favicon.svg" alt="" /> Datvik</div>
+        {workspace && (
+          <div className="ws-chip">
+            {workspace.hasLogo
+              ? <img src={`/api/workspaces/${workspace.id}/logo`} alt="" />
+              : <span className="ws-initial" aria-hidden="true">{workspace.name.slice(0, 1).toUpperCase()}</span>}
+            <span>{workspace.name}</span>
+          </div>
+        )}
+        {navItems.map((item) => (
+          <button key={item.view} type="button"
+            className={view === item.view ? "tab-btn active" : "tab-btn"}
+            onClick={() => setView(item.view)}>{item.label}</button>
+        ))}
+        {migration && (
+          <>
+            <p className="tabs-label">{t.tables} · {migration.filename}</p>
+            {migration.tables.map((tb) => (
+              <button key={tb.id} type="button"
+                className={view === "table" && table?.id === tb.id ? "tab-btn active" : "tab-btn"}
+                onClick={() => { setTableId(tb.id); setView("table"); }}>
+                {tb.name} <span className="num">({tb.rowCount})</span>
+              </button>
+            ))}
+          </>
+        )}
+      </aside>
+
+      <main className="app-main">
+        <div className="app-sheet" key={`${view}-${table?.id ?? ""}-${migration?.id ?? ""}`}>
+          {!workspace ? (
+            <WorkspaceForm t={t} notify={notify} onSaved={refresh} />
+          ) : view === "import" ? (
+            <ImportView t={t} workspace={workspace} notify={notify}
+              onMigrated={async () => { await refresh(); setView("report"); }} />
+          ) : view === "table" && table ? (
+            <TableView t={t} table={table} notify={notify} />
+          ) : view === "report" && migration ? (
+            <ReportView t={t} migration={migration} notify={notify} />
+          ) : view === "plans" ? (
+            <BillingView t={t} currentPlan={user.plan} />
+          ) : view === "account" ? (
+            <div>
+              <h1>{t.account}</h1>
+              <p className="sheet-sub" style={{ margin: "8px 0 22px" }}>{user.name} · {user.email} · {user.plan}</p>
+              <div style={{ maxWidth: 220, marginBottom: 22 }}>{langSelect}</div>
+              <WorkspaceForm t={t} notify={notify} onSaved={refresh} existing={workspace} />
+              <button type="button" className="btn btn-ghost" style={{ marginTop: 26 }}
+                onClick={async () => { await api.logout(); setUser(null); setWorkspaces([]); setMigrations([]); }}>
+                {t.logout}
+              </button>
+            </div>
+          ) : migration ? (
+            <div>
+              <div className="sheet-head">
+                <div>
+                  <h1>{t.sheet}</h1>
+                  <p className="sheet-sub">{migration.filename} · {new Date(migration.createdAt).toLocaleString()}</p>
+                </div>
+                <span className="spacer" />
+                <button type="button" className="btn btn-amber" onClick={() => setView("import")}>{t.importTitle}</button>
+              </div>
+              {migrations.length > 1 && (
+                <div className="toolbar">
+                  <Select label={t.sheet} value={String(migration.id)}
+                    onChange={(v) => { setMigrationId(Number(v)); setTableId(null); }}
+                    options={migrations.map((m) => ({ value: String(m.id), label: `${m.filename} — ${new Date(m.createdAt).toLocaleDateString()}` }))} />
+                </div>
+              )}
+              <div className="data-wrap">
+                <table className="data">
+                  <thead><tr>
+                    <th><button type="button">{t.tables}</button></th>
+                    <th className="num"><button type="button">{t.records}</button></th>
+                    <th className="num"><button type="button">{t.fields}</button></th>
+                    <th><button type="button">{t.note}</button></th>
+                  </tr></thead>
+                  <tbody>
+                    {migration.tables.map((tb) => (
+                      <tr key={tb.id}>
+                        <td><button type="button" className="link-btn"
+                          onClick={() => { setTableId(tb.id); setView("table"); }}>{tb.name}</button></td>
+                        <td className="num">{tb.rowCount}</td>
+                        <td className="num">{tb.columns.length}</td>
+                        <td>{tb.columns.some((c) => c.warning)
+                          ? <span className="tag tag-warn">! {t.warning}</span>
+                          : <span className="tag tag-ok">✓ {t.migrated}</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table></div>
+              </div>
+          ) : (
+            <div className="empty">
+              <h2>{t.emptySheet}</h2>
+              <p>{t.emptySheetD}</p>
+              <button type="button" className="btn btn-amber" style={{ marginTop: 20 }}
+                onClick={() => setView("import")}>{t.importTitle}</button>
+            </div>
+          )}
+        </div>
+      </main>
+
+      <nav className="bottom-bar" aria-label="Datvik">
+        {navItems.map((item) => (
+          <button key={item.view} type="button" className={view === item.view ? "active" : ""}
+            onClick={() => setView(item.view)}>{item.label}</button>
+        ))}
+      </nav>
+      <Toasts items={toasts} />
+    </div>
+  );
+}
+
+function AuthCard({ t, mode, setMode, resetToken, onDone, notify }: {
+  t: typeof dict.pt; mode: AuthMode; setMode: (m: AuthMode | null) => void;
+  resetToken: string | null; onDone: (u: User) => void; notify: Notify;
+}) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    setBusy(true); setError("");
+    try {
+      if (mode === "register") onDone((await api.register(name, email, password)).user);
+      else if (mode === "login") onDone((await api.login(email, password)).user);
+      else if (mode === "forgot") { await api.forgot(email); notify("ok", t.sendReset); setMode("login"); }
+      else if (mode === "reset" && resetToken) {
+        await api.reset(resetToken, password);
+        notify("ok", t.resetDone);
+        window.history.replaceState(null, "", "/");
+        setMode("login");
+      }
+    } catch (e) { setError(errorText(t, e)); } finally { setBusy(false); }
+  };
+
+  const title = mode === "register" ? t.register : mode === "forgot" ? t.forgot
+    : mode === "reset" ? t.newPassword : t.login;
+  return (
+    <div className="auth-wrap">
+      <form className="auth-card" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <h1>{title}</h1>
+        <p className="sheet-sub" style={{ marginBottom: 20 }}>Datvik — {t.tagline}</p>
+        {error && <p className="form-error" role="alert">× {error}</p>}
+        {mode === "register" && (
+          <label className="field">{t.name}
+            <input className="input" value={name} autoComplete="name" required onChange={(e) => setName(e.target.value)} />
+          </label>
+        )}
+        {mode !== "reset" && (
+          <label className="field">{t.email}
+            <input className="input" type="email" value={email} autoComplete="email" required onChange={(e) => setEmail(e.target.value)} />
+          </label>
+        )}
+        {mode !== "forgot" && (
+          <label className="field">{mode === "reset" ? t.newPassword : t.password}
+            <input className="input" type="password" value={password} required minLength={8}
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              onChange={(e) => setPassword(e.target.value)} />
+          </label>
+        )}
+        <button type="submit" className="btn btn-amber" disabled={busy} style={{ width: "100%", justifyContent: "center" }}>
+          {mode === "forgot" ? t.sendReset : title}
+        </button>
+        <div className="auth-switch">
+          {mode !== "login" && <button type="button" className="link-btn" onClick={() => setMode("login")}>{t.backToLogin}</button>}
+          {mode === "login" && <button type="button" className="link-btn" onClick={() => setMode("register")}>{t.register}</button>}
+          {mode === "login" && <button type="button" className="link-btn" onClick={() => setMode("forgot")}>{t.forgot}</button>}
+          <button type="button" className="link-btn" onClick={() => setMode(null)}>Datvik</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function WorkspaceForm({ t, notify, onSaved, existing }: {
+  t: typeof dict.pt; notify: Notify; onSaved: () => Promise<void>; existing?: Workspace;
+}) {
+  const [name, setName] = useState(existing?.name ?? "");
+  const [logo, setLogo] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [removeLogo, setRemoveLogo] = useState(false);
+  const [error, setError] = useState("");
+
+  const pick = (f: File) => {
+    setLogo(f); setRemoveLogo(false);
+    setPreview(URL.createObjectURL(f));
+  };
+
+  const save = async () => {
+    setError("");
+    const form = new FormData();
+    form.set("name", name);
+    if (logo) form.set("logo", logo);
+    if (removeLogo) form.set("removeLogo", "1");
+    try {
+      if (existing) await api.updateWorkspace(existing.id, form);
+      else await api.createWorkspace(form);
+      notify("ok", t.saved);
+      await onSaved();
+    } catch (e) { setError(errorText(t, e)); }
+  };
+
+  return (
+    <div style={{ maxWidth: 520 }}>
+      <h1>{existing ? t.workspace : t.createWorkspace}</h1>
+      {error && <p className="form-error" role="alert" style={{ marginTop: 14 }}>× {error}</p>}
+      <label className="field" style={{ marginTop: 18 }}>{t.workspaceName}
+        <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <p className="field" style={{ fontWeight: 600 }}>{t.logo}</p>
+      {(preview || (existing?.hasLogo && !removeLogo)) && (
+        <img className="logo-preview" alt={t.logo}
+          src={preview ?? `/api/workspaces/${existing!.id}/logo`} style={{ marginBottom: 12 }} />
+      )}
+      <div className="file-btn-wrap">
+        <FileButton label={t.chooseLogo} accept="image/png,image/jpeg,image/gif,image/webp"
+          fileName={logo?.name} onFile={pick} />
+        {(existing?.hasLogo || logo) && !removeLogo && (
+          <button type="button" className="btn btn-ghost"
+            onClick={() => { setRemoveLogo(true); setLogo(null); setPreview(null); }}>{t.removeLogo}</button>
+        )}
+      </div>
+      <button type="button" className="btn btn-amber" style={{ marginTop: 22 }} disabled={!name.trim()} onClick={save}>
+        {existing ? t.save : t.createWorkspace}
+      </button>
+    </div>
+  );
+}
