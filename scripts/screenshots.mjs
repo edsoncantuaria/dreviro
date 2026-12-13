@@ -46,22 +46,22 @@ try {
 
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(base);
-  await page.getByRole("button", { name: "Migrar meu Access" }).first().click();
-  await page.getByLabel("Meu nome").fill("Distribuidora Central");
-  await page.getByLabel("Meu e-mail").fill("capturas@example.com");
-  await page.getByLabel("Minha senha").fill("senha-forte-123");
-  await page.getByRole("button", { name: "Criar minha conta" }).last().click();
-  await page.getByLabel("Nome da minha empresa").fill("Distribuidora Central");
+  await page.getByRole("button", { name: "Migrar Access" }).first().click();
+  await page.getByLabel("Nome").fill("Distribuidora Central");
+  await page.getByLabel("E-mail").fill("capturas@example.com");
+  await page.getByLabel("Senha").fill("senha-forte-123");
+  await page.getByRole("button", { name: "Criar conta" }).last().click();
+  await page.getByLabel("Nome da empresa").fill("Distribuidora Central");
   writeFileSync("/tmp/datvik-logo.png", PNG_1PX);
   await page.locator('input[type="file"]').setInputFiles("/tmp/datvik-logo.png");
-  await page.getByRole("button", { name: "Criar minha empresa" }).click();
-  await page.getByRole("button", { name: "Importar meu banco Access" }).first().click();
+  await page.getByRole("button", { name: "Criar empresa" }).click();
+  await page.getByRole("button", { name: "Importar banco Access" }).first().click();
   await page.locator('input[type="file"]').setInputFiles(join(process.cwd(), "test", "fixtures", "access-sample.accdb"));
-  await page.getByRole("button", { name: "Inspecionar meu arquivo" }).click();
+  await page.getByRole("button", { name: "Inspecionar arquivo" }).click();
   await page.getByRole("button", { name: /Table1/ }).first().waitFor();
   await page.screenshot({ path: "capturas/inspecao-1440.png" });
   await page.getByRole("button", { name: "Migrar para a web" }).click();
-  await page.getByRole("heading", { name: "Relatório da minha migração" }).waitFor();
+  await page.getByRole("heading", { name: "Relatório da migração" }).waitFor();
   await page.screenshot({ path: "capturas/relatorio-1440.png" });
 
   await page.getByRole("button", { name: "Folha de migração" }).first().click();
