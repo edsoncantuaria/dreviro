@@ -36,7 +36,7 @@ export function PlansView({ t, currentPlan, onChoose }: {
             <li>{p.maxMigrations} {t.migrationsLimit}</li>
           </ul>
           {currentPlan === p.id
-            ? <span className="tag tag-ok">✓ {t.current}</span>
+            ? <span className="tag tag-ok">{t.current}</span>
             : onChoose && p.priceCents > 0
               ? <button type="button" className="btn btn-amber" onClick={() => onChoose(p.id)}>{t.choose}</button>
               : null}
@@ -109,7 +109,7 @@ export function ImportView({ t, workspace, notify, onMigrated }: {
           {inspection.warnings.length > 0 && (
             <ul className="warn-list" style={{ marginTop: 12 }}>
               {inspection.warnings.map((w) => (
-                <li key={w}><span className="tag tag-warn">! {t.warning}</span> {w}</li>
+                <li key={w}><span className="tag tag-warn">{t.warning}</span> {w}</li>
               ))}
             </ul>
           )}
@@ -130,7 +130,7 @@ export function ImportView({ t, workspace, notify, onMigrated }: {
                         <td><strong>{c.name}</strong></td>
                         <td>{c.accessType}</td>
                         <td><span className="tag tag-type">{c.webType}</span></td>
-                        <td>{c.warning ? <span className="tag tag-warn">! {c.warning}</span> : "—"}</td>
+                        <td>{c.warning ? <span className="tag tag-warn">{c.warning}</span> : "—"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -253,7 +253,7 @@ export function TableView({ t, table, notify }: { t: Dict; table: MigrationTable
                     {table.columns.map((c) => (
                       <td key={c.name} className={c.webType === "money" || c.webType === "number" || c.webType === "integer" ? "num" : ""}>
                         {c.webType === "boolean"
-                          ? <span className={r.data[c.name] ? "tag tag-ok" : "tag tag-type"}>{r.data[c.name] ? `✓ ${t.yes}` : t.no}</span>
+                          ? <span className={r.data[c.name] ? "tag tag-ok" : "tag tag-type"}>{r.data[c.name] ? t.yes : t.no}</span>
                           : formatCell(c, r.data[c.name] ?? null, t)}
                       </td>
                     ))}
@@ -372,17 +372,17 @@ export function ReportView({ t, migration, notify }: { t: Dict; migration: Migra
                 <td className="num">{table.rows}</td>
                 <td className="num">{table.columns}</td>
                 <td>{table.warnings.length === 0
-                  ? <span className="tag tag-ok">✓ {t.okLabel}</span>
-                  : table.warnings.map((w) => <span key={w} className="tag tag-warn">! {w}</span>)}</td>
+                  ? <span className="tag tag-ok">{t.okLabel}</span>
+                  : table.warnings.map((w) => <span key={w} className="tag tag-warn">{w}</span>)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       {r.warnings.length === 0
-        ? <p style={{ marginTop: 16 }}><span className="tag tag-ok">✓ {t.noWarnings}</span></p>
+        ? <p style={{ marginTop: 16 }}><span className="tag tag-ok">{t.noWarnings}</span></p>
         : <ul className="warn-list" style={{ marginTop: 16 }}>
-            {r.warnings.map((w) => <li key={w}><span className="tag tag-warn">! {t.warning}</span> {w}</li>)}
+            {r.warnings.map((w) => <li key={w}><span className="tag tag-warn">{t.warning}</span> {w}</li>)}
           </ul>}
     </div>
   );

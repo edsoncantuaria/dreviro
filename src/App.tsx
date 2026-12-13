@@ -6,6 +6,22 @@ import { BillingView, ImportView, PlansView, ReportView, TableView, errorText, t
 
 type View = "sheet" | "import" | "table" | "report" | "plans" | "account";
 type AuthMode = "login" | "register" | "forgot" | "reset";
+const NAV_ICON: Record<View, string> = {
+  sheet: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
+  import: '<path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+  table: '<ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13"/><path d="M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/>',
+  report: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 13h5M10 17h5"/>',
+  plans: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>',
+  account: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.3 3.1-5 7-5s7 1.7 7 5"/>',
+};
+function NavIcon({ view }: { view: View }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: NAV_ICON[view] }} />
+  );
+}
+
 
 const TYPE_ROWS: [string, string, string][] = [
   ["Texto / Text", "text", "—"],
@@ -108,8 +124,8 @@ export default function App() {
                         <th><button type="button" tabIndex={-1}>Ativo</button></th>
                       </tr></thead>
                       <tbody>
-                        <tr><td>Padaria Central</td><td>São Paulo</td><td className="num">R$ 1.240,00</td><td><span className="tag tag-ok">✓ {t.yes}</span></td></tr>
-                        <tr><td>Oficina do Bairro</td><td>Campinas</td><td className="num">R$ 860,50</td><td><span className="tag tag-ok">✓ {t.yes}</span></td></tr>
+                        <tr><td>Padaria Central</td><td>São Paulo</td><td className="num">R$ 1.240,00</td><td><span className="tag tag-ok">{t.yes}</span></td></tr>
+                        <tr><td>Oficina do Bairro</td><td>Campinas</td><td className="num">R$ 860,50</td><td><span className="tag tag-ok">{t.yes}</span></td></tr>
                         <tr><td>Papelaria Sul</td><td>Curitiba</td><td className="num">R$ 0,00</td><td><span className="tag tag-type">{t.no}</span></td></tr>
                       </tbody>
                     </table>
@@ -133,7 +149,7 @@ export default function App() {
                   <tbody>
                     {TYPE_ROWS.map(([a, w, n]) => (
                       <tr key={a}><td>{a}</td><td><span className="tag tag-type">{w}</span></td>
-                        <td>{n === "!" ? <span className="tag tag-warn">! {t.binaryNote}</span> : n}</td></tr>
+                        <td>{n === "!" ? <span className="tag tag-warn">{t.binaryNote}</span> : n}</td></tr>
                     ))}
                   </tbody>
                 </table></div>
@@ -174,7 +190,7 @@ export default function App() {
         {navItems.map((item) => (
           <button key={item.view} type="button"
             className={view === item.view ? "tab-btn active" : "tab-btn"}
-            onClick={() => setView(item.view)}>{item.label}</button>
+            onClick={() => setView(item.view)}><NavIcon view={item.view} />{item.label}</button>
         ))}
         {migration && (
           <>
@@ -247,8 +263,8 @@ export default function App() {
                         <td className="num">{tb.rowCount}</td>
                         <td className="num">{tb.columns.length}</td>
                         <td>{tb.columns.some((c) => c.warning)
-                          ? <span className="tag tag-warn">! {t.warning}</span>
-                          : <span className="tag tag-ok">✓ {t.migrated}</span>}</td>
+                          ? <span className="tag tag-warn">{t.warning}</span>
+                          : <span className="tag tag-ok">{t.migrated}</span>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -268,7 +284,7 @@ export default function App() {
       <nav className="bottom-bar" aria-label="Datvik">
         {navItems.map((item) => (
           <button key={item.view} type="button" className={view === item.view ? "active" : ""}
-            onClick={() => setView(item.view)}>{item.label}</button>
+            onClick={() => setView(item.view)}><NavIcon view={item.view} />{item.label}</button>
         ))}
       </nav>
       <Toasts items={toasts} />

@@ -5,7 +5,7 @@ export function Info({ text, label }: { text: string; label: string }) {
   return (
     <span className="info-wrap">
       <button type="button" className="info-btn" aria-label={label} aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}>ⓘ</button>
+        onClick={() => setOpen((v) => !v)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
       {open && <span className="info-pop" role="note">{text}</span>}
     </span>
   );
@@ -28,7 +28,7 @@ export function Select({ value, options, onChange, label }: {
     <div className="select" ref={ref}>
       <button type="button" className="select-btn" aria-haspopup="listbox" aria-expanded={open}
         aria-label={label} onClick={() => setOpen((v) => !v)}>
-        <span>{current?.label ?? value}</span><span aria-hidden="true">▾</span>
+        <span>{current?.label ?? value}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
       {open && (
         <ul className="select-list" role="listbox" aria-label={label}>
@@ -75,7 +75,7 @@ export function Toasts({ items }: { items: ToastMsg[] }) {
     <div className="toasts" aria-live="polite">
       {items.map((t) => (
         <div key={t.id} className={`toast toast-${t.kind}`} role="status">
-          <span aria-hidden="true">{t.kind === "ok" ? "✓" : t.kind === "warn" ? "!" : "×"}</span> {t.text}
+          {t.text}
         </div>
       ))}
     </div>
@@ -116,7 +116,7 @@ export function DatePicker({ value, onChange, label, months }: {
     <div className="datepicker">
       <button type="button" className="input date-btn" aria-label={label} aria-expanded={open}
         onClick={() => setOpen((v) => !v)}>
-        {value || "—"} <span aria-hidden="true">▦</span>
+        {value || "—"} <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
       </button>
       {open && (
         <div className="calendar" role="dialog" aria-label={label}>
