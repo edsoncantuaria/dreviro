@@ -1,9 +1,9 @@
 # Datvik
 
-Migro meu banco Microsoft Access (`.mdb` / `.accdb`) para a web: subo o
-arquivo, confiro cada tabela, campo e tipo do Access com prévia de linhas,
-migro e sigo editando os registros no navegador, exportando CSV, JSON ou SQL
-quando eu quiser.
+Migração de banco Microsoft Access (`.mdb` / `.accdb`) para a web: envio do
+arquivo, inspeção de cada tabela, campo e tipo do Access com prévia de linhas,
+migração e edição dos registros no navegador, com exportação em CSV, JSON ou
+SQL a qualquer momento.
 
 ![Landing do Datvik](docs/assets/landing-1440.png)
 ![Folha de migração](docs/assets/folha-1440.png)

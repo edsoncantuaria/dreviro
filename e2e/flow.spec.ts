@@ -15,32 +15,32 @@ test.afterAll(() => rmSync(logoPath, { force: true }));
 
 test("full flow: register, workspace with logo, import, inspect, migrate, CRUD, export, report", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Tiro meu banco do Access/ })).toBeVisible();
-  await page.getByRole("button", { name: "Migrar meu Access" }).first().click();
-  await page.getByLabel("Meu nome").fill("Empresa Teste");
-  await page.getByLabel("Meu e-mail").fill(email);
-  await page.getByLabel("Minha senha").fill("senha-forte-123");
-  await page.getByRole("button", { name: "Criar minha conta" }).last().click();
+  await expect(page.getByRole("heading", { name: /Banco do Access, direto no navegador/ })).toBeVisible();
+  await page.getByRole("button", { name: "Migrar Access" }).first().click();
+  await page.getByLabel("Nome").fill("Empresa Teste");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill("senha-forte-123");
+  await page.getByRole("button", { name: "Criar conta" }).last().click();
 
   // workspace with logo
-  await expect(page.getByRole("heading", { name: "Criar minha empresa" })).toBeVisible();
-  await page.getByLabel("Nome da minha empresa").fill("Distribuidora Central");
+  await expect(page.getByRole("heading", { name: "Criar empresa" })).toBeVisible();
+  await page.getByLabel("Nome da empresa").fill("Distribuidora Central");
   await page.locator('input[type="file"]').setInputFiles(logoPath);
   await expect(page.locator(".logo-preview")).toBeVisible();
-  await page.getByRole("button", { name: "Criar minha empresa" }).click();
-  await expect(page.getByText("Minha folha ainda está vazia")).toBeVisible();
+  await page.getByRole("button", { name: "Criar empresa" }).click();
+  await expect(page.getByText("Folha ainda vazia")).toBeVisible();
 
   // import + inspect
-  await page.getByRole("button", { name: "Importar meu banco Access" }).first().click();
+  await page.getByRole("button", { name: "Importar banco Access" }).first().click();
   await page.locator('input[type="file"]').setInputFiles(fixture);
-  await page.getByRole("button", { name: "Inspecionar meu arquivo" }).click();
+  await page.getByRole("button", { name: "Inspecionar arquivo" }).click();
   await page.getByRole("button", { name: /Table1/ }).first().click();
   await expect(page.getByText("currency").first()).toBeVisible();
   await expect(page.getByText("boolean").first()).toBeVisible();
 
   // migrate -> report
   await page.getByRole("button", { name: "Migrar para a web" }).click();
-  await expect(page.getByRole("heading", { name: "Relatório da minha migração" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Relatório da migração" })).toBeVisible();
   await expect(page.getByText("access-sample.accdb").first()).toBeVisible();
 
   // exports of the whole migration
@@ -112,14 +112,14 @@ test("no horizontal overflow at 390 and 1440", async ({ page }) => {
 
 test("billing without provider fails clearly, never fakes a receipt", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Migrar meu Access" }).first().click();
-  await page.getByLabel("Meu nome").fill("Cobrança Teste");
-  await page.getByLabel("Meu e-mail").fill(`billing-${Date.now()}@example.com`);
-  await page.getByLabel("Minha senha").fill("senha-forte-123");
-  await page.getByRole("button", { name: "Criar minha conta" }).last().click();
-  await page.getByLabel("Nome da minha empresa").fill("Cobrança Teste");
-  await page.getByRole("button", { name: "Criar minha empresa" }).click();
-  await expect(page.getByText("Minha folha ainda está vazia")).toBeVisible();
+  await page.getByRole("button", { name: "Migrar Access" }).first().click();
+  await page.getByLabel("Nome").fill("Cobrança Teste");
+  await page.getByLabel("E-mail").fill(`billing-${Date.now()}@example.com`);
+  await page.getByLabel("Senha").fill("senha-forte-123");
+  await page.getByRole("button", { name: "Criar conta" }).last().click();
+  await page.getByLabel("Nome da empresa").fill("Cobrança Teste");
+  await page.getByRole("button", { name: "Criar empresa" }).click();
+  await expect(page.getByText("Folha ainda vazia")).toBeVisible();
   await page.getByRole("button", { name: "Planos" }).first().click();
   await expect(page.getByText("R$ 49,00").first()).toBeVisible();
   await page.getByRole("button", { name: "Ir para o pagamento" }).click();

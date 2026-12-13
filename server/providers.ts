@@ -16,7 +16,7 @@ export async function sendResetEmail(email: string, link: string): Promise<void>
   await transport.sendMail({
     from: process.env.SMTP_FROM,
     to: email,
-    subject: "Datvik — redefinir minha senha / reset my password",
+    subject: "Datvik — redefinir senha / reset password",
     text: `Abra o link para definir uma nova senha (válido por 1 hora):\n${link}\n\nOpen the link to set a new password (valid for 1 hour):\n${link}`,
   });
 }
