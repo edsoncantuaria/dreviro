@@ -38,8 +38,13 @@ test("full flow: register, workspace with logo, import, inspect, migrate, CRUD, 
   await expect(page.getByText("currency").first()).toBeVisible();
   await expect(page.getByText("boolean").first()).toBeVisible();
 
-  // migrate -> report
+  // migrate -> report, toast acionavel leva a folha e volta
   await page.getByRole("button", { name: "Migrar para a web" }).click();
+  await expect(page.getByRole("heading", { name: "Relatório da migração" })).toBeVisible();
+  await expect(page.getByText("Migrado: access-sample.accdb")).toBeVisible();
+  await page.getByRole("button", { name: "Ver folha" }).click();
+  await expect(page.getByRole("heading", { name: "Folha de migração" })).toBeVisible();
+  await page.getByRole("button", { name: "Relatório" }).first().click();
   await expect(page.getByRole("heading", { name: "Relatório da migração" })).toBeVisible();
   await expect(page.getByText("access-sample.accdb").first()).toBeVisible();
 

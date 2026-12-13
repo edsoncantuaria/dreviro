@@ -176,7 +176,6 @@ export default function App() {
 
   const navItems: { view: View; label: string }[] = [
     { view: "sheet", label: t.sheet },
-    { view: "import", label: t.importTitle },
     { view: "report", label: t.report },
     { view: "plans", label: t.plans },
     { view: "account", label: t.account },
@@ -204,9 +203,10 @@ export default function App() {
       <main className="app-main">
         <div className="app-sheet" key={`${view}-${table?.id ?? ""}-${migration?.id ?? ""}`}>
           {!workspace ? (
-            <WorkspaceForm t={t} notify={notify} onSaved={refresh} />
+            <WorkspaceForm t={t} onSaved={refresh} />
           ) : view === "import" ? (
             <ImportView t={t} workspace={workspace} notify={notify}
+              onViewSheet={() => setView("sheet")}
               onMigrated={async () => { await refresh(); setView("report"); }} />
           ) : view === "table" && table ? (
             <TableView t={t} table={table} notify={notify} />
@@ -220,7 +220,7 @@ export default function App() {
               <h1>{t.account}</h1>
               <p className="sheet-sub" style={{ margin: "8px 0 22px" }}>{user.name} · {user.email} · {user.plan}</p>
               <div style={{ maxWidth: 220, marginBottom: 22 }}>{langSelect}</div>
-              <WorkspaceForm t={t} notify={notify} onSaved={refresh} existing={workspace} />
+              <WorkspaceForm t={t} onSaved={refresh} existing={workspace} />
               <button type="button" className="btn btn-ghost" style={{ marginTop: 26 }}
                 onClick={async () => { await api.logout(); setUser(null); setWorkspaces([]); setMigrations([]); }}>
                 {t.logout}
@@ -231,7 +231,7 @@ export default function App() {
               <div className="sheet-head">
                 <div>
                   <h1>{t.sheet}</h1>
-                  <p className="sheet-sub">{migration.filename} · {t.originDest} · {new Date(migration.createdAt).toLocaleString()}</p>
+                  <p className="sheet-sub">{migration.filename} · {t.originDest} · {new Date(migration.createdAt).toLocaleString(lang, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
                 </div>
                 <span className="spacer" />
                 <button type="button" className="btn btn-amber" onClick={() => setView("import")}>{t.importTitle}</button>
@@ -393,8 +393,8 @@ function AuthCard({ t, mode, setMode, resetToken, onDone, notify }: {
   );
 }
 
-function WorkspaceForm({ t, notify, onSaved, existing }: {
-  t: typeof dict.pt; notify: Notify; onSaved: () => Promise<void>; existing?: Workspace;
+function WorkspaceForm({ t, onSaved, existing }: {
+  t: typeof dict.pt; onSaved: () => Promise<void>; existing?: Workspace;
 }) {
   const [name, setName] = useState(existing?.name ?? "");
   const [logo, setLogo] = useState<File | null>(null);
@@ -416,7 +416,6 @@ function WorkspaceForm({ t, notify, onSaved, existing }: {
     try {
       if (existing) await api.updateWorkspace(existing.id, form);
       else await api.createWorkspace(form);
-      notify("ok", t.saved);
       await onSaved();
     } catch (e) { setError(errorText(t, e)); }
   };
