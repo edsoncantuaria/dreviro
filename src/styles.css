@@ -347,3 +347,9 @@ table.data .link-btn { padding: 0; min-height: 0; }
 .select-flag .select-list { left: auto; right: 0; width: 208px; }
 .select-flag .select-opt { display: flex; align-items: center; gap: 10px; }
 .select-check { margin-left: auto; }
+
+/* clean-ux B2: abas do fichario com recuo progressivo + filete duplo no topo da folha */
+.app-tabs .tab-btn:nth-of-type(2){margin-left:6px}
+.app-tabs .tab-btn:nth-of-type(3){margin-left:12px}
+.app-tabs .tab-btn:nth-of-type(4){margin-left:18px}
+.app-sheet{border-top:3px double var(--line-strong);padding-top:14px}

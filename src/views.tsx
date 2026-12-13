@@ -46,8 +46,8 @@ export function PlansView({ t, currentPlan, onChoose }: {
   );
 }
 
-export function ImportView({ t, workspace, notify, onMigrated }: {
-  t: Dict; workspace: Workspace; notify: Notify; onMigrated: () => void;
+export function ImportView({ t, workspace, notify, onMigrated, onViewSheet }: {
+  t: Dict; workspace: Workspace; notify: Notify; onMigrated: () => void; onViewSheet: () => void;
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
@@ -73,7 +73,7 @@ export function ImportView({ t, workspace, notify, onMigrated }: {
     setBusy(true); setError("");
     try {
       await api.migrate(inspection.importId);
-      notify("ok", `${t.migrated}: ${inspection.filename}`);
+      notify("ok", `${t.migrated}: ${inspection.filename}`, { label: t.viewSheet, run: onViewSheet });
       setInspection(null); setFile(null);
       onMigrated();
     } catch (e) { setError(errorText(t, e)); } finally { setBusy(false); }
@@ -207,7 +207,7 @@ export function TableView({ t, table, notify }: { t: Dict; table: MigrationTable
     setFormError("");
     try {
       if (editing.id === null) { await api.createRecord(table.id, editing.data); notify("ok", t.created, { label: t.newRecord, run: () => setEditing({ id: null, data: blank() }) }); }
-      else { await api.updateRecord(table.id, editing.id, editing.data); notify("ok", t.saved); }
+      else { await api.updateRecord(table.id, editing.id, editing.data); }
       setEditing(null); load();
     } catch (e) {
       if (e instanceof ApiError && e.extra["field"]) {
@@ -362,7 +362,7 @@ export function ReportView({ t, migration, notify, onOpenTable }: { t: Dict; mig
       <div className="kv">
         <div><b className="num">{r.totalRows}</b><span>{t.totalRows}</span></div>
         <div><b className="num">{r.tables.length}</b><span>{t.tables.toLowerCase()}</span></div>
-        <div><b style={{ fontSize: 17 }}>{new Date(r.migratedAt).toLocaleString()}</b><span>{t.migratedAt}</span></div>
+        <div><b style={{ fontSize: 17 }}>{new Date(r.migratedAt).toLocaleString(undefined, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</b><span>{t.migratedAt}</span></div>
         <div><b style={{ fontSize: 17 }}>{r.filename}</b><span>{t.sourceFile}</span></div>
       </div>
       <div className="data-wrap">
