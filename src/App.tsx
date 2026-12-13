@@ -78,7 +78,11 @@ export default function App() {
 
   const langSelect = (
     <Select label={t.language} value={lang} onChange={(v) => setLang(v as Lang)}
-      options={[{ value: "pt", label: "Português" }, { value: "en", label: "English" }, { value: "es", label: "Español" }]} />
+      options={[
+        { value: "pt", label: "Português (Brasil)", flag: "/flags/br.svg", code: "PT" },
+        { value: "en", label: "English", flag: "/flags/us.svg", code: "EN" },
+        { value: "es", label: "Español", flag: "/flags/es.svg", code: "ES" },
+      ]} />
   );
 
   if (!user) {

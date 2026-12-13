@@ -11,7 +11,7 @@ export function Info({ text, label }: { text: string; label: string }) {
   );
 }
 
-export interface Option { value: string; label: string }
+export interface Option { value: string; label: string; flag?: string; code?: string }
 
 export function Select({ value, options, onChange, label }: {
   value: string; options: Option[]; onChange: (v: string) => void; label: string;
@@ -25,10 +25,12 @@ export function Select({ value, options, onChange, label }: {
   }, []);
   const current = options.find((o) => o.value === value);
   return (
-    <div className="select" ref={ref}>
+    <div className={current?.flag ? "select select-flag" : "select"} ref={ref}>
       <button type="button" className="select-btn" aria-haspopup="listbox" aria-expanded={open}
-        aria-label={label} onClick={() => setOpen((v) => !v)}>
-        <span>{current?.label ?? value}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        aria-label={current?.flag ? `${label}: ${current.code}, ${current.label}` : label} onClick={() => setOpen((v) => !v)}>
+        {current?.flag
+          ? <span className="select-flag-val"><img className="flag" src={current.flag} alt="" width="20" height="15" />{current.code}</span>
+          : <span>{current?.label ?? value}</span>}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
       {open && (
         <ul className="select-list" role="listbox" aria-label={label}>
@@ -36,7 +38,10 @@ export function Select({ value, options, onChange, label }: {
             <li key={o.value}>
               <button type="button" role="option" aria-selected={o.value === value}
                 className={o.value === value ? "select-opt selected" : "select-opt"}
-                onClick={() => { onChange(o.value); setOpen(false); }}>{o.label}</button>
+                onClick={() => { onChange(o.value); setOpen(false); }}>
+                {o.flag && <img className="flag" src={o.flag} alt="" width="20" height="15" />}{o.label}
+                {o.flag && o.value === value && <svg className="select-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>}
+              </button>
             </li>
           ))}
         </ul>
