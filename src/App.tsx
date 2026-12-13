@@ -33,6 +33,25 @@ const TYPE_ROWS: [string, string, string][] = [
   ["Anexo / OLE Object", "binary", "!"],
 ];
 
+
+const DEMO_TABLES = [
+  { name: "Clientes", cols: ["Nome", "Cidade", "Saldo", "Ativo"], rows: [
+    ["Padaria Central", "São Paulo", "R$ 1.240,00", "Sim"],
+    ["Oficina do Bairro", "Campinas", "R$ 860,50", "Sim"],
+    ["Papelaria Sul", "Curitiba", "R$ 0,00", "Não"],
+  ]},
+  { name: "Pedidos", cols: ["Número", "Cliente", "Total", "Entregue"], rows: [
+    ["1042", "Padaria Central", "R$ 380,00", "Sim"],
+    ["1043", "Oficina do Bairro", "R$ 1.120,00", "Não"],
+    ["1044", "Papelaria Sul", "R$ 95,90", "Sim"],
+  ]},
+  { name: "Produtos", cols: ["Código", "Descrição", "Preço", "Estoque"], rows: [
+    ["A-01", "Parafuso sextavado", "R$ 0,80", "1.240"],
+    ["A-02", "Porca travante", "R$ 0,45", "860"],
+    ["B-10", "Caixa organizadora", "R$ 34,90", "42"],
+  ]},
+] as const;
+
 export default function App() {
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("datvik-lang") as Lang) || "pt");
   const t = dict[lang];
@@ -54,6 +73,7 @@ export default function App() {
   const [sheetQuery, setSheetQuery] = useState("");
   const [onlyWarnings, setOnlyWarnings] = useState(false);
   const [detailTableId, setDetailTableId] = useState<number | null>(null);
+  const [demoTab, setDemoTab] = useState(0);
 
   const refresh = useCallback(async () => {
     const [ws, ms] = await Promise.all([api.workspaces(), api.migrations()]);
@@ -113,30 +133,37 @@ export default function App() {
                 </div>
               </section>
 
-              <div className="binder" aria-hidden="true">
-                <div className="binder-tabs">
-                  <span className="binder-tab active">Clientes</span>
-                  <span className="binder-tab">Pedidos</span>
-                  <span className="binder-tab">Produtos</span>
+              <div className="binder">
+                <div className="binder-tabs" role="tablist" aria-label="Tabelas de exemplo">
+                  {DEMO_TABLES.map((tb, i) => (
+                    <button key={tb.name} type="button" role="tab" aria-selected={demoTab === i}
+                      className={demoTab === i ? "binder-tab active" : "binder-tab"}
+                      onClick={() => setDemoTab(i)}>{tb.name}</button>
+                  ))}
                 </div>
-                <div className="sheet">
-                  <h2>Clientes</h2>
+                <div className="sheet" key={DEMO_TABLES[demoTab]!.name}>
+                  <h2>{DEMO_TABLES[demoTab]!.name} <span className="tag tag-warn">exemplo</span></h2>
                   <p className="sheet-sub">.accdb → web · {t.migrated.toLowerCase()}</p>
                   <div className="data-wrap" style={{ marginTop: 16 }}>
                     <table className="data">
                       <thead><tr>
-                        <th><button type="button" tabIndex={-1}>Nome</button></th>
-                        <th><button type="button" tabIndex={-1}>Cidade</button></th>
-                        <th className="num"><button type="button" tabIndex={-1}>Saldo</button></th>
-                        <th><button type="button" tabIndex={-1}>Ativo</button></th>
+                        {DEMO_TABLES[demoTab]!.cols.map((c) => (
+                          <th key={c} className={c === "Saldo" || c === "Total" || c === "Preço" ? "num" : undefined}>{c}</th>
+                        ))}
                       </tr></thead>
                       <tbody>
-                        <tr><td>Padaria Central</td><td>São Paulo</td><td className="num">R$ 1.240,00</td><td><span className="tag tag-ok">{t.yes}</span></td></tr>
-                        <tr><td>Oficina do Bairro</td><td>Campinas</td><td className="num">R$ 860,50</td><td><span className="tag tag-ok">{t.yes}</span></td></tr>
-                        <tr><td>Papelaria Sul</td><td>Curitiba</td><td className="num">R$ 0,00</td><td><span className="tag tag-type">{t.no}</span></td></tr>
+                        {DEMO_TABLES[demoTab]!.rows.map((r) => (
+                          <tr key={r[0]}>
+                            <td>{r[0]}</td><td>{r[1]}</td><td className="num">{r[2]}</td>
+                            <td>{r[3] === "Sim" || r[3] === "Não"
+                              ? <span className={r[3] === "Sim" ? "tag tag-ok" : "tag tag-type"}>{r[3] === "Sim" ? t.yes : t.no}</span>
+                              : r[3]}</td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   </div>
+                  <p className="sheet-exports">CSV · JSON · SQL</p>
                 </div>
               </div>
 
