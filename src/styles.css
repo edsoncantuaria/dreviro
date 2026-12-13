@@ -1,6 +1,6 @@
 :root {
-  --field: #0e6e7e;
-  --field-deep: #0a5a68;
+  --field: #1a1d21;
+  --field-deep: #2c3138;
   --amber: #b54708;
   --app-bg: #f7f8fa;
   --surface: #ffffff;
@@ -325,3 +325,18 @@ table.data td.num, table.data th.num button { text-align: right; }
 }
 
 table.data .link-btn { padding: 0; min-height: 0; }
+
+/* clean UX */
+.clean-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip-filter{border:1px solid var(--line,#e3e6ea);background:#fff;color:inherit;border-radius:999px;padding:5px 12px;min-height:32px;font:inherit;}
+.chip-filter.active{font-weight:600;box-shadow:inset 0 -2px 0 currentColor}
+.menu-wrap{position:relative;display:inline-block;margin-left:8px}
+.menu-btn{min-width:36px}
+.menu-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:60;background:#fff;border:1px solid #e3e6ea;border-radius:6px;box-shadow:0 8px 24px rgba(26,29,33,.10);padding:4px;min-width:190px;display:grid}
+.menu-pop button{background:none;border:0;text-align:left;padding:8px 10px;border-radius:4px;font:inherit;min-height:36px;color:inherit}
+.menu-pop button:hover{background:#f7f8fa}
+.menu-pop button.danger{color:#b42318}
+.toast{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.toast-action{background:none;border:0;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;color:inherit;white-space:nowrap}
+.field-list{list-style:none;margin:14px 0;padding:0;display:grid;gap:8px}
+.field-list li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}

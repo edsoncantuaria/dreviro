@@ -68,17 +68,48 @@ export function Modal({ heading, children, onClose, closeLabel }: {
   );
 }
 
-export interface ToastMsg { id: number; kind: "ok" | "warn" | "err"; text: string }
+export interface ToastMsg { id: number; kind: "ok" | "warn" | "err"; text: string; actionLabel?: string; action?: () => void }
 
-export function Toasts({ items }: { items: ToastMsg[] }) {
+export function Toasts({ items, onDismiss }: { items: ToastMsg[]; onDismiss?: (id: number) => void }) {
   return (
     <div className="toasts" aria-live="polite">
       {items.map((t) => (
         <div key={t.id} className={`toast toast-${t.kind}`} role="status">
-          {t.text}
+          <span>{t.text}</span>
+          {t.actionLabel && t.action && (
+            <button type="button" className="toast-action"
+              onClick={() => { t.action?.(); onDismiss?.(t.id); }}>{t.actionLabel}</button>
+          )}
         </div>
       ))}
     </div>
+  );
+}
+
+export function Menu({ label, items }: {
+  label: string; items: { label: string; onClick: () => void; danger?: boolean }[];
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
+  return (
+    <span className="menu-wrap" ref={ref}>
+      <button type="button" className="btn btn-ghost menu-btn" aria-haspopup="menu"
+        aria-expanded={open} aria-label={label} onClick={() => setOpen((v) => !v)}>…</button>
+      {open && (
+        <span className="menu-pop" role="menu">
+          {items.map((item) => (
+            <button key={item.label} type="button" role="menuitem"
+              className={item.danger ? "danger" : ""}
+              onClick={() => { setOpen(false); item.onClick(); }}>{item.label}</button>
+          ))}
+        </span>
+      )}
+    </span>
   );
 }
 
