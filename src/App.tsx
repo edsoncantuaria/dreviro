@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type Migration, type User, type Workspace } from "./api";
-import { FileButton, Select, Toasts, type ToastMsg } from "./components";
+import { FileButton, Menu, Modal, Select, Toasts, type ToastMsg } from "./components";
 import { dict, type Lang } from "./i18n";
 import { BillingView, ImportView, PlansView, ReportView, TableView, errorText, type Notify } from "./views";
 
@@ -46,11 +46,14 @@ export default function App() {
   const [toasts, setToasts] = useState<ToastMsg[]>([]);
   const resetToken = useMemo(() => new URLSearchParams(window.location.search).get("reset"), []);
 
-  const notify: Notify = useCallback((kind, text) => {
+  const notify: Notify = useCallback((kind, text, action) => {
     const id = Date.now() + Math.random();
-    setToasts((items) => [...items, { id, kind, text }]);
-    setTimeout(() => setToasts((items) => items.filter((i) => i.id !== id)), 4200);
+    setToasts((items) => [...items, { id, kind, text, actionLabel: action?.label, action: action?.run }]);
+    setTimeout(() => setToasts((items) => items.filter((i) => i.id !== id)), 6000);
   }, []);
+  const [sheetQuery, setSheetQuery] = useState("");
+  const [onlyWarnings, setOnlyWarnings] = useState(false);
+  const [detailTableId, setDetailTableId] = useState<number | null>(null);
 
   const refresh = useCallback(async () => {
     const [ws, ms] = await Promise.all([api.workspaces(), api.migrations()]);
@@ -162,7 +165,7 @@ export default function App() {
             </>
           )}
         </div>
-        <Toasts items={toasts} />
+        <Toasts items={toasts} onDismiss={(id) => setToasts((items) => items.filter((i) => i.id !== id))} />
       </div>
     );
   }
@@ -192,18 +195,6 @@ export default function App() {
             className={view === item.view ? "tab-btn active" : "tab-btn"}
             onClick={() => setView(item.view)}><NavIcon view={item.view} />{item.label}</button>
         ))}
-        {migration && (
-          <>
-            <p className="tabs-label">{t.tables} · {migration.filename}</p>
-            {migration.tables.map((tb) => (
-              <button key={tb.id} type="button"
-                className={view === "table" && table?.id === tb.id ? "tab-btn active" : "tab-btn"}
-                onClick={() => { setTableId(tb.id); setView("table"); }}>
-                {tb.name} <span className="num">({tb.rowCount})</span>
-              </button>
-            ))}
-          </>
-        )}
       </aside>
 
       <main className="app-main">
@@ -216,7 +207,8 @@ export default function App() {
           ) : view === "table" && table ? (
             <TableView t={t} table={table} notify={notify} />
           ) : view === "report" && migration ? (
-            <ReportView t={t} migration={migration} notify={notify} />
+            <ReportView t={t} migration={migration} notify={notify}
+              onOpenTable={(name) => { const tb = migration.tables.find((x) => x.name === name); if (tb) { setTableId(tb.id); setView("table"); } }} />
           ) : view === "plans" ? (
             <BillingView t={t} currentPlan={user.plan} />
           ) : view === "account" ? (
@@ -235,10 +227,21 @@ export default function App() {
               <div className="sheet-head">
                 <div>
                   <h1>{t.sheet}</h1>
-                  <p className="sheet-sub">{migration.filename} · {new Date(migration.createdAt).toLocaleString()}</p>
+                  <p className="sheet-sub">{migration.filename} · {t.originDest} · {new Date(migration.createdAt).toLocaleString()}</p>
                 </div>
                 <span className="spacer" />
                 <button type="button" className="btn btn-amber" onClick={() => setView("import")}>{t.importTitle}</button>
+              </div>
+              <div className="toolbar clean-toolbar">
+                <input className="input search-box" type="search" placeholder={t.searchTables}
+                  aria-label={t.searchTables} value={sheetQuery}
+                  onChange={(e) => setSheetQuery(e.target.value)} />
+                <button type="button" className={onlyWarnings ? "chip-filter" : "chip-filter active"}
+                  aria-pressed={!onlyWarnings} onClick={() => setOnlyWarnings(false)}>{t.allTables} · {migration.tables.length}</button>
+                <button type="button" className={onlyWarnings ? "chip-filter active" : "chip-filter"}
+                  aria-pressed={onlyWarnings} onClick={() => setOnlyWarnings(true)}>
+                  {t.withWarnings} · {migration.tables.filter((tb) => tb.columns.some((c) => c.warning)).length}
+                </button>
               </div>
               {migrations.length > 1 && (
                 <div className="toolbar">
@@ -256,7 +259,10 @@ export default function App() {
                     <th><button type="button">{t.note}</button></th>
                   </tr></thead>
                   <tbody>
-                    {migration.tables.map((tb) => (
+                    {migration.tables
+                      .filter((tb) => (!onlyWarnings || tb.columns.some((c) => c.warning))
+                        && tb.name.toLowerCase().includes(sheetQuery.trim().toLowerCase()))
+                      .map((tb) => (
                       <tr key={tb.id}>
                         <td><button type="button" className="link-btn"
                           onClick={() => { setTableId(tb.id); setView("table"); }}>{tb.name}</button></td>
@@ -264,12 +270,39 @@ export default function App() {
                         <td className="num">{tb.columns.length}</td>
                         <td>{tb.columns.some((c) => c.warning)
                           ? <span className="tag tag-warn">{t.warning}</span>
-                          : <span className="tag tag-ok">{t.migrated}</span>}</td>
+                          : <span className="tag tag-ok">{t.migrated}</span>}
+                          <Menu label={`${t.actions} ${tb.name}`} items={[
+                            { label: t.openTable, onClick: () => { setTableId(tb.id); setView("table"); } },
+                            { label: t.fieldsAndWarnings, onClick: () => setDetailTableId(tb.id) },
+                          ]} /></td>
                       </tr>
                     ))}
                   </tbody>
-                </table></div>
+                </table>
               </div>
+              {detailTableId !== null && (() => {
+                const tb = migration.tables.find((x) => x.id === detailTableId);
+                if (!tb) return null;
+                return (
+                  <Modal heading={`${tb.name} · ${t.fieldsAndWarnings}`}
+                    onClose={() => setDetailTableId(null)} closeLabel={t.close}>
+                    <p className="sheet-sub">{migration.filename} · {t.originDest} · {tb.rowCount} {t.records}</p>
+                    <ul className="field-list">
+                      {tb.columns.map((c) => (
+                        <li key={c.name}><strong>{c.name}</strong>
+                          <span className="tag tag-type">{c.accessType} → {c.webType}</span>
+                          {c.warning && <span className="tag tag-warn">{c.warning}</span>}</li>
+                      ))}
+                    </ul>
+                    <div className="modal-actions">
+                      <button type="button" className="btn btn-ghost" onClick={() => setDetailTableId(null)}>{t.close}</button>
+                      <button type="button" className="btn btn-amber"
+                        onClick={() => { setTableId(tb.id); setDetailTableId(null); setView("table"); }}>{t.openTable}</button>
+                    </div>
+                  </Modal>
+                );
+              })()}
+            </div>
           ) : (
             <div className="empty">
               <h2>{t.emptySheet}</h2>
@@ -287,7 +320,7 @@ export default function App() {
             onClick={() => setView(item.view)}><NavIcon view={item.view} />{item.label}</button>
         ))}
       </nav>
-      <Toasts items={toasts} />
+      <Toasts items={toasts} onDismiss={(id) => setToasts((items) => items.filter((i) => i.id !== id))} />
     </div>
   );
 }

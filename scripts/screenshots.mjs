@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const PORT = 8792;
+const PORT = 18792;
 const base = `http://127.0.0.1:${PORT}`;
 const dbFile = "/tmp/datvik-screenshots.db";
 rmSync(dbFile, { force: true });
@@ -58,7 +58,7 @@ try {
   await page.getByRole("button", { name: "Importar meu banco Access" }).first().click();
   await page.locator('input[type="file"]').setInputFiles(join(process.cwd(), "test", "fixtures", "access-sample.accdb"));
   await page.getByRole("button", { name: "Inspecionar meu arquivo" }).click();
-  await page.getByRole("heading", { name: /Table1/ }).waitFor();
+  await page.getByRole("button", { name: /Table1/ }).first().waitFor();
   await page.screenshot({ path: "capturas/inspecao-1440.png" });
   await page.getByRole("button", { name: "Migrar para a web" }).click();
   await page.getByRole("heading", { name: "Relatório da minha migração" }).waitFor();

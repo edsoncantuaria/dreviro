@@ -21,6 +21,8 @@ whenever needed.
 - Inspection before migrating: tables, fields, Access types, row counts,
   preview rows, and the Access → web type mapping with warnings
   (attachment/OLE, GUID, bigint).
+- One migration sheet for every table (search and warning chips, fields and
+  warnings on demand, exports in the actions menu, actionable toasts).
 - Generated CRUD per imported table: dense list, search, column sorting,
   pagination, create/edit/delete with per-type validation.
 - Export CSV, JSON and SQL (`CREATE TABLE` + `INSERT`) per table or for the

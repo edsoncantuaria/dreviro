@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, download, ApiError, type Inspection, type Migration, type MigrationTable, type Workspace, type BillingSub } from "./api";
-import { FileButton, Info, Modal, Select, Spinner, Switch, DatePicker } from "./components";
+import { FileButton, Info, Menu, Modal, Select, Spinner, Switch, DatePicker } from "./components";
 import type { Dict } from "./i18n";
 import { PLANS, type ColumnDef, type RowData } from "../shared/core";
 
-export type Notify = (kind: "ok" | "warn" | "err", text: string) => void;
+export type Notify = (kind: "ok" | "warn" | "err", text: string, action?: { label: string; run: () => void }) => void;
 
 export function errorText(t: Dict, e: unknown): string {
   if (e instanceof ApiError) {
@@ -54,6 +54,7 @@ export function ImportView({ t, workspace, notify, onMigrated }: {
   const [busy, setBusy] = useState(false);
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [error, setError] = useState("");
+  const [openTable, setOpenTable] = useState<string | null>(null);
 
   const inspect = async () => {
     if (!file) return;
@@ -114,8 +115,12 @@ export function ImportView({ t, workspace, notify, onMigrated }: {
             </ul>
           )}
           {inspection.tables.map((table) => (
-            <section key={table.name} style={{ marginTop: 22 }}>
-              <h3>{table.name} — <span className="num">{table.rowCount}</span> {t.records} · {table.columns.length} {t.fields}</h3>
+            <section key={table.name} style={{ marginTop: 14 }}>
+              <button type="button" className="link-btn" aria-expanded={openTable === table.name}
+                onClick={() => setOpenTable(openTable === table.name ? null : table.name)}>
+                <strong>{table.name}</strong> — <span className="num">{table.rowCount}</span> {t.records} · {table.columns.length} {t.fields} · {t.fieldsAndWarnings}
+              </button>
+              {openTable === table.name && (<>
               <div className="data-wrap" style={{ marginTop: 10 }}>
                 <table className="data">
                   <thead><tr>
@@ -151,6 +156,7 @@ export function ImportView({ t, workspace, notify, onMigrated }: {
                   </div>
                 </>
               )}
+              </>)}
             </section>
           ))}
           <button type="button" className="btn btn-amber" style={{ marginTop: 26 }} disabled={busy} onClick={migrate}>
@@ -200,7 +206,7 @@ export function TableView({ t, table, notify }: { t: Dict; table: MigrationTable
     if (!editing) return;
     setFormError("");
     try {
-      if (editing.id === null) { await api.createRecord(table.id, editing.data); notify("ok", t.created); }
+      if (editing.id === null) { await api.createRecord(table.id, editing.data); notify("ok", t.created, { label: t.newRecord, run: () => setEditing({ id: null, data: blank() }) }); }
       else { await api.updateRecord(table.id, editing.id, editing.data); notify("ok", t.saved); }
       setEditing(null); load();
     } catch (e) {
@@ -220,12 +226,11 @@ export function TableView({ t, table, notify }: { t: Dict; table: MigrationTable
           <p className="sheet-sub"><span className="num">{total}</span> {t.records}</p>
         </div>
         <span className="spacer" />
-        <button type="button" className="btn btn-ghost"
-          onClick={() => download(`/api/tables/${table.id}/export?format=csv`, `${table.name}.csv`).catch(() => notify("err", t.errGeneric))}>{t.exportCsv}</button>
-        <button type="button" className="btn btn-ghost"
-          onClick={() => download(`/api/tables/${table.id}/export?format=json`, `${table.name}.json`).catch(() => notify("err", t.errGeneric))}>{t.exportJson}</button>
-        <button type="button" className="btn btn-ghost"
-          onClick={() => download(`/api/tables/${table.id}/export?format=sql`, `${table.name}.sql`).catch(() => notify("err", t.errGeneric))}>{t.exportSql}</button>
+        <Menu label={t.export} items={(["csv", "json", "sql"] as const).map((f) => ({
+          label: f === "csv" ? t.exportCsv : f === "json" ? t.exportJson : t.exportSql,
+          onClick: () => { download(`/api/tables/${table.id}/export?format=${f}`, `${table.name}.${f}`)
+            .then(() => notify("ok", t.export)).catch(() => notify("err", t.errGeneric)); },
+        }))} />
         <button type="button" className="btn btn-amber" onClick={() => setEditing({ id: null, data: blank() })}>+ {t.newRecord}</button>
       </div>
       <div className="toolbar">
@@ -233,7 +238,9 @@ export function TableView({ t, table, notify }: { t: Dict; table: MigrationTable
           value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
       </div>
       {records.length === 0
-        ? <div className="empty"><h2>{t.emptyRecords}</h2></div>
+        ? <div className="empty"><h2>{t.emptyRecords}</h2>
+            <button type="button" className="btn btn-amber" style={{ marginTop: 16 }}
+              onClick={() => setEditing({ id: null, data: blank() })}>{t.newRecord}</button></div>
         : (
           <div className="data-wrap">
             <table className="data">
@@ -258,12 +265,10 @@ export function TableView({ t, table, notify }: { t: Dict; table: MigrationTable
                       </td>
                     ))}
                     <td>
-                      <div className="row-actions">
-                        <button type="button" className="icon-btn" aria-label={`${t.edit} ${r.id}`}
-                          onClick={() => setEditing({ id: r.id, data: { ...r.data } })}>✎</button>
-                        <button type="button" className="icon-btn" aria-label={`${t.remove} ${r.id}`}
-                          onClick={() => setDeleting(r.id)}>🗑</button>
-                      </div>
+                      <Menu label={`${t.actions} ${r.id}`} items={[
+                        { label: t.edit, onClick: () => setEditing({ id: r.id, data: { ...r.data } }) },
+                        { label: t.remove, danger: true, onClick: () => setDeleting(r.id) },
+                      ]} />
                     </td>
                   </tr>
                 ))}
@@ -337,19 +342,22 @@ export function TableView({ t, table, notify }: { t: Dict; table: MigrationTable
   );
 }
 
-export function ReportView({ t, migration, notify }: { t: Dict; migration: Migration; notify: Notify }) {
+export function ReportView({ t, migration, notify, onOpenTable }: { t: Dict; migration: Migration; notify: Notify; onOpenTable?: (name: string) => void }) {
   const r = migration.report;
   return (
     <div>
       <div className="sheet-head">
         <div><h1>{t.reportTitle}</h1><p className="sheet-sub">{r.filename}</p></div>
         <span className="spacer" />
-        <span className="sheet-sub">{t.exportAll}:</span>
-        {(["csv", "json", "sql"] as const).map((f) => (
-          <button key={f} type="button" className="btn btn-ghost"
-            onClick={() => download(`/api/migrations/${migration.id}/export?format=${f}`, `datvik-migration.${f}`)
-              .catch(() => notify("err", t.errGeneric))}>{f.toUpperCase()}</button>
-        ))}
+        <Menu label={t.exportAll} items={(["csv", "json", "sql"] as const).map((f) => ({
+          label: `${t.export} ${f.toUpperCase()}`,
+          onClick: () => { download(`/api/migrations/${migration.id}/export?format=${f}`, `datvik-migration.${f}`)
+            .catch(() => notify("err", t.errGeneric)); },
+        }))} />
+        {migration.tables[0] && onOpenTable && (
+          <button type="button" className="btn btn-amber"
+            onClick={() => onOpenTable(migration.tables[0]!.name)}>{t.openTable}: {migration.tables[0].name}</button>
+        )}
       </div>
       <div className="kv">
         <div><b className="num">{r.totalRows}</b><span>{t.totalRows}</span></div>
@@ -368,7 +376,9 @@ export function ReportView({ t, migration, notify }: { t: Dict; migration: Migra
           <tbody>
             {r.tables.map((table) => (
               <tr key={table.name}>
-                <td><strong>{table.name}</strong></td>
+                <td>{onOpenTable
+                    ? <button type="button" className="link-btn" onClick={() => onOpenTable(table.name)}>{table.name}</button>
+                    : <strong>{table.name}</strong>}</td>
                 <td className="num">{table.rows}</td>
                 <td className="num">{table.columns}</td>
                 <td>{table.warnings.length === 0

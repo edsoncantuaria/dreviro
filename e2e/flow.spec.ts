@@ -34,7 +34,7 @@ test("full flow: register, workspace with logo, import, inspect, migrate, CRUD, 
   await page.getByRole("button", { name: "Importar meu banco Access" }).first().click();
   await page.locator('input[type="file"]').setInputFiles(fixture);
   await page.getByRole("button", { name: "Inspecionar meu arquivo" }).click();
-  await expect(page.getByRole("heading", { name: /Table1/ })).toBeVisible();
+  await page.getByRole("button", { name: /Table1/ }).first().click();
   await expect(page.getByText("currency").first()).toBeVisible();
   await expect(page.getByText("boolean").first()).toBeVisible();
 
@@ -45,14 +45,15 @@ test("full flow: register, workspace with logo, import, inspect, migrate, CRUD, 
 
   // exports of the whole migration
   for (const fmt of ["CSV", "JSON", "SQL"]) {
+    await page.getByRole("button", { name: "Exportar migração inteira" }).click();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("button", { name: fmt, exact: true }).click(),
+      page.getByRole("menuitem", { name: `Exportar ${fmt}` }).click(),
     ]);
     expect(download.suggestedFilename()).toContain(fmt.toLowerCase());
   }
 
-  // open Table1 from binder tabs and do CRUD
+  // open Table1 from the report next-step CTA and do CRUD
   await page.getByRole("button", { name: /Table1/ }).first().click();
   await expect(page.getByRole("heading", { name: "Table1" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "abcdefg" })).toBeVisible();
@@ -73,7 +74,8 @@ test("full flow: register, workspace with logo, import, inspect, migrate, CRUD, 
 
   // edit the new record
   await page.getByPlaceholder("Buscar nos registros").fill("novo-cliente");
-  await page.locator(".row-actions button").first().click();
+  await page.getByRole("button", { name: /^Ações / }).first().click();
+  await page.getByRole("menuitem", { name: "Editar" }).click();
   const editDialog = page.getByRole("dialog");
   await editDialog.locator("label.field").first().locator("input").fill("cliente-editado");
   await editDialog.getByRole("button", { name: "Salvar" }).click();
@@ -83,15 +85,17 @@ test("full flow: register, workspace with logo, import, inspect, migrate, CRUD, 
 
   // table exports
   for (const label of ["Exportar CSV", "Exportar JSON", "Exportar SQL"]) {
+    await page.getByRole("button", { name: "Exportar", exact: true }).click();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("button", { name: label }).click(),
+      page.getByRole("menuitem", { name: label }).click(),
     ]);
     expect(download.suggestedFilename()).toContain("Table1");
   }
 
   // delete with own modal
-  await page.locator(".row-actions button").nth(1).click();
+  await page.getByRole("button", { name: /^Ações / }).first().click();
+  await page.getByRole("menuitem", { name: "Excluir" }).click();
   await expect(page.getByRole("heading", { name: "Excluir este registro?" })).toBeVisible();
   await page.getByRole("button", { name: "Sim, excluir" }).click();
   await expect(page.getByRole("cell", { name: "cliente-editado" })).toHaveCount(0);
