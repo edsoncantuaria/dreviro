@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { MorphIcon } from "morphicons/react";
 
 export function Info({ text, label }: { text: string; label: string }) {
   const [open, setOpen] = useState(false);
@@ -30,7 +31,7 @@ export function Select({ value, options, onChange, label }: {
         aria-label={current?.flag ? `${label}: ${current.code}, ${current.label}` : label} onClick={() => setOpen((v) => !v)}>
         {current?.flag
           ? <span className="select-flag-val"><img className="flag" src={current.flag} alt="" width="20" height="15" />{current.code}</span>
-          : <span>{current?.label ?? value}</span>}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          : <span>{current?.label ?? value}</span>}<MorphIcon icon={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} size={16} strokeWidth={1.7} reducedMotion="user" aria-hidden="true" />
       </button>
       {open && (
         <ul className="select-list" role="listbox" aria-label={label}>
