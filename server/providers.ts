@@ -16,8 +16,12 @@ export async function sendResetEmail(email: string, link: string): Promise<void>
   await transport.sendMail({
     from: process.env.SMTP_FROM,
     to: email,
-    subject: "Datvik — redefinir senha / reset password",
-    text: `Abra o link para definir uma nova senha (válido por 1 hora):\n${link}\n\nOpen the link to set a new password (valid for 1 hour):\n${link}`,
+    subject: "Dreviro — redefinir senha / reset password / restablecer contraseña",
+    text: [
+      `Abra o link para definir uma nova senha (válido por 1 hora):\n${link}`,
+      `Open the link to set a new password (valid for 1 hour):\n${link}`,
+      `Abra el enlace para definir una nueva contraseña (válido por 1 hora):\n${link}`,
+    ].join("\n\n"),
   });
 }
 
@@ -72,7 +76,7 @@ export async function createStripeCheckout(input: CheckoutInput): Promise<string
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "brl",
     "line_items[0][price_data][unit_amount]": String(input.amountCents),
-    "line_items[0][price_data][product_data][name]": `Datvik ${input.planName}`,
+    "line_items[0][price_data][product_data][name]": `Dreviro ${input.planName.toUpperCase()}`,
     "payment_method_types[0]": "card",
   });
   if (input.installments > 1) {
@@ -99,7 +103,7 @@ export async function createMercadoPagoCheckout(input: CheckoutInput): Promise<s
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      items: [{ title: `Datvik ${input.planName}`, quantity: 1, currency_id: "BRL", unit_price: input.amountCents / 100 }],
+      items: [{ title: `Dreviro ${input.planName.toUpperCase()}`, quantity: 1, currency_id: "BRL", unit_price: input.amountCents / 100 }],
       payer: { email: input.email },
       external_reference: input.reference,
       payment_methods: { installments: input.installments },
@@ -111,4 +115,19 @@ export async function createMercadoPagoCheckout(input: CheckoutInput): Promise<s
   const data = (await res.json()) as { init_point?: string; message?: string };
   if (!res.ok || !data.init_point) throw new Error(data.message ?? "mercadopago-error");
   return data.init_point;
+}
+
+export async function emitEcosystemWebhook(event: string, idempotencyKey: string, data: Record<string, unknown>): Promise<void> {
+  const url = process.env.WEBHOOK_OUT_URL;
+  if (!url) return;
+  const body = JSON.stringify({ event, product: "dreviro", occurredAt: new Date().toISOString(), data });
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "Idempotency-Key": idempotencyKey,
+  };
+  if (process.env.WEBHOOK_OUT_SECRET) {
+    const sig = createHmac("sha256", process.env.WEBHOOK_OUT_SECRET).update(body).digest("hex");
+    headers["X-Dreviro-Signature"] = `sha256=${sig}`;
+  }
+  await fetch(url, { method: "POST", headers, body }).catch(() => undefined);
 }

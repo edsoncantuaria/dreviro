@@ -7,5 +7,5 @@ app.get("*", serveStatic({ path: "./dist/index.html" }));
 
 const port = Number(process.env.PORT ?? 8787);
 serve({ fetch: app.fetch, port }, (info) => {
-  process.stdout.write(`datvik listening on ${info.port}\n`);
+  process.stdout.write(`dreviro listening on ${info.port}\n`);
 });

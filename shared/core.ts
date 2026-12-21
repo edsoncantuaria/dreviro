@@ -17,6 +17,27 @@ export interface TableDef {
 export type CellValue = string | number | boolean | null;
 export type RowData = Record<string, CellValue>;
 
+export type MigrationStatus = "migrated" | "partial" | "cancelled";
+
+export interface MigrationReportTable {
+  name: string;
+  rows: number;
+  columns: number;
+  warnings: string[];
+}
+
+export interface MigrationReport {
+  filename: string;
+  status: MigrationStatus;
+  migratedAt: string;
+  updatedAt?: string;
+  reexecutedCount?: number;
+  totalRows: number;
+  tables: MigrationReportTable[];
+  pendingTables: MigrationReportTable[];
+  warnings: string[];
+}
+
 export interface Plan {
   id: "free" | "pro" | "team";
   priceCents: number;
@@ -62,6 +83,18 @@ export function mapAccessType(accessType: string): { web: WebType; warning: stri
   return TYPE_MAP[accessType.toLowerCase()] ?? { web: "text", warning: "unknown-as-text" };
 }
 
+export function sqlTypeForWeb(webType: WebType): string {
+  switch (webType) {
+    case "integer": return "INTEGER";
+    case "number": return "DOUBLE PRECISION";
+    case "money": return "DECIMAL(19,4)";
+    case "date": return "DATE";
+    case "boolean": return "BOOLEAN";
+    case "binary": return "BYTEA";
+    default: return "TEXT";
+  }
+}
+
 export function validateCell(col: ColumnDef, value: CellValue): string | null {
   if (value === null || value === "") {
     return col.nullable ? null : "required";
@@ -75,7 +108,8 @@ export function validateCell(col: ColumnDef, value: CellValue): string | null {
     case "boolean":
       return typeof value === "boolean" ? null : "boolean";
     case "date":
-      return typeof value === "string" && !Number.isNaN(Date.parse(value)) ? null : "date";
+      return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`))
+        && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value ? null : "date";
     case "binary":
       return null;
     default:
@@ -91,6 +125,7 @@ export function coerceCell(col: ColumnDef, raw: unknown): CellValue {
     return Number.isFinite(n) ? n : null;
   }
   if (col.webType === "date") {
+    if (typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
     const d = raw instanceof Date ? raw : new Date(String(raw));
     return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
   }
@@ -113,18 +148,6 @@ function sqlIdent(name: string): string {
   return `"${name.replace(/"/g, '""')}"`;
 }
 
-function sqlType(col: ColumnDef): string {
-  switch (col.webType) {
-    case "integer": return "INTEGER";
-    case "number": return "DOUBLE PRECISION";
-    case "money": return "DECIMAL(19,4)";
-    case "date": return "DATE";
-    case "boolean": return "BOOLEAN";
-    case "binary": return "BYTEA";
-    default: return "TEXT";
-  }
-}
-
 function sqlValue(col: ColumnDef, v: CellValue): string {
   if (v === null) return "NULL";
   if (col.webType === "boolean") return v ? "TRUE" : "FALSE";
@@ -132,9 +155,13 @@ function sqlValue(col: ColumnDef, v: CellValue): string {
   return `'${String(v).replace(/'/g, "''")}'`;
 }
 
+export function tableToDdl(table: Pick<TableDef, "name" | "columns">): string {
+  const cols = table.columns.map((c) => `  ${sqlIdent(c.name)} ${sqlTypeForWeb(c.webType)}${c.nullable ? "" : " NOT NULL"}`).join(",\n");
+  return `CREATE TABLE ${sqlIdent(table.name)} (\n${cols}\n);`;
+}
+
 export function tableToSql(table: TableDef, rows: RowData[]): string {
-  const cols = table.columns.map((c) => `  ${sqlIdent(c.name)} ${sqlType(c)}`).join(",\n");
-  const lines = [`CREATE TABLE ${sqlIdent(table.name)} (\n${cols}\n);`];
+  const lines = [tableToDdl(table)];
   for (const r of rows) {
     const vals = table.columns.map((c) => sqlValue(c, r[c.name] ?? null)).join(", ");
     lines.push(`INSERT INTO ${sqlIdent(table.name)} VALUES (${vals});`);
@@ -154,4 +181,68 @@ export function detectImageMime(bytes: Uint8Array): string | null {
 export function checkoutAmountCents(priceCents: number, payPercent: number): number {
   if (payPercent !== 50 && payPercent !== 100) throw new Error("payPercent must be 50 or 100");
   return Math.round((priceCents * payPercent) / 100);
+}
+
+export function formatMigrationReportText(workspaceName: string, migrationId: number, report: MigrationReport): string {
+  const lines = [
+    `DREVIRO — MIGRATION REPORT #${migrationId}`,
+    `Workspace: ${workspaceName}`,
+    `Source file: ${report.filename}`,
+    `Status: ${report.status}`,
+    `Migrated at: ${report.migratedAt}`,
+  ];
+  if (report.updatedAt) lines.push(`Updated at: ${report.updatedAt}`);
+  if (report.reexecutedCount) lines.push(`Re-executions: ${report.reexecutedCount}`);
+  lines.push(`Total migrated rows: ${report.totalRows}`, "", "MIGRATED TABLES:");
+  for (const tb of report.tables) {
+    const warn = tb.warnings.length > 0 ? ` [warnings: ${tb.warnings.join("; ")}]` : "";
+    lines.push(`- ${tb.name}: ${tb.rows} rows, ${tb.columns} columns${warn}`);
+  }
+  lines.push("", "EXCLUDED / PENDING TABLES:");
+  if (report.pendingTables.length === 0) {
+    lines.push("- None (all tables from source file migrated)");
+  } else {
+    for (const tb of report.pendingTables) {
+      lines.push(`- ${tb.name}: ${tb.rows} source rows, ${tb.columns} columns (not migrated yet)`);
+    }
+  }
+  lines.push("", "TYPE WARNINGS:");
+  if (report.warnings.length === 0) {
+    lines.push("- None");
+  } else {
+    for (const w of report.warnings) lines.push(`- ${w}`);
+  }
+  return lines.join("\n") + "\n";
+}
+
+export interface ReceiptInput {
+  id: number;
+  email: string;
+  plan: string;
+  status: string;
+  provider: string;
+  installments: number;
+  totalCents: number;
+  paidCents: number;
+  createdAt: string;
+  cancelledAt: string | null;
+}
+
+export function formatReceiptText(sub: ReceiptInput): string {
+  const remaining = Math.max(0, sub.totalCents - sub.paidCents);
+  const brl = (cents: number) => `R$ ${(cents / 100).toFixed(2)}`;
+  const lines = [
+    `DREVIRO — PAYMENT RECEIPT #DRV-${String(sub.id).padStart(5, "0")}`,
+    `Account: ${sub.email}`,
+    `Plan: ${sub.plan.toUpperCase()}`,
+    `Provider: ${sub.provider}`,
+    `Installments: ${sub.installments}x`,
+    `Status: ${sub.status}`,
+    `Paid amount: ${brl(sub.paidCents)}`,
+    `Total plan amount: ${brl(sub.totalCents)}`,
+    `Remaining balance: ${brl(remaining)}`,
+    `Issued at: ${sub.createdAt}`,
+  ];
+  if (sub.cancelledAt) lines.push(`Cancelled at: ${sub.cancelledAt} (paid amount preserved)`);
+  return lines.join("\n") + "\n";
 }
