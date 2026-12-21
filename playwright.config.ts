@@ -5,7 +5,7 @@ export default defineConfig({
   workers: 1,
   use: { baseURL: "http://127.0.0.1:8791" },
   webServer: {
-    command: "npm run build && PORT=8791 DATVIK_DB=/tmp/datvik-e2e.db npx tsx server/index.ts",
+    command: "rm -f /tmp/dreviro-e2e.db* && npm run build && PORT=8791 DREVIRO_DB=/tmp/dreviro-e2e.db npx tsx server/index.ts",
     url: "http://127.0.0.1:8791/api/health",
     timeout: 180_000,
     reuseExistingServer: false,
