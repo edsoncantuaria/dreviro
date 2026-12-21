@@ -1,20 +1,23 @@
-import type { ColumnDef, RowData } from "../shared/core";
+import type { ColumnDef, MigrationReport, MigrationStatus, RowData } from "../shared/core";
 
 export interface User { id: number; name: string; email: string; plan: string }
 export interface Workspace { id: number; name: string; hasLogo: boolean; createdAt: string }
 export interface InspectTable { name: string; columns: ColumnDef[]; rowCount: number; preview: RowData[] }
-export interface Inspection { importId: number; filename: string; size: number; warnings: string[]; tables: InspectTable[] }
-export interface MigrationTable { id: number; name: string; columns: ColumnDef[]; rowCount: number }
-export interface Report {
-  filename: string; migratedAt: string; totalRows: number; warnings: string[];
-  tables: { name: string; rows: number; columns: number; warnings: string[] }[];
+export interface Inspection {
+  importId: number; filename: string; size: number; status?: string; createdAt?: string;
+  warnings: string[]; tables: InspectTable[];
 }
+export interface MigrationTable { id: number; name: string; columns: ColumnDef[]; rowCount: number }
+export type Report = MigrationReport;
 export interface Migration {
-  id: number; workspaceId: number; filename: string; createdAt: string; report: Report; tables: MigrationTable[];
+  id: number; workspaceId: number; importId: number | null; filename: string;
+  status: MigrationStatus; createdAt: string; updatedAt: string | null;
+  report: Report; tables: MigrationTable[];
 }
 export interface BillingSub {
   id: number; plan: string; status: string; provider: string; installments: number;
-  totalCents: number; paidCents: number; createdAt: string;
+  totalCents: number; paidCents: number; remainingCents: number; hasReceipt: boolean;
+  createdAt: string; cancelledAt: string | null;
 }
 
 export class ApiError extends Error {
@@ -34,8 +37,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
-const json = (body: unknown): RequestInit => ({
-  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+const json = (body: unknown, method = "POST"): RequestInit => ({
+  method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
 });
 
 export const api = {
@@ -53,24 +56,40 @@ export const api = {
     request<{ workspace: Workspace }>("/api/workspaces", { method: "POST", body: form }),
   updateWorkspace: (id: number, form: FormData) =>
     request<{ workspace: Workspace }>(`/api/workspaces/${id}`, { method: "PATCH", body: form }),
+  importDetail: (importId: number) => request<Inspection>(`/api/imports/${importId}`),
+  pendingImports: () => request<{ imports: Inspection[] }>("/api/imports"),
   importFile: (form: FormData) => request<Inspection>("/api/imports", { method: "POST", body: form }),
-  migrate: (importId: number) =>
-    request<{ migrationId: number; report: Report }>(`/api/imports/${importId}/migrate`, { method: "POST" }),
+  cancelImport: (importId: number) =>
+    request<{ ok: boolean }>(`/api/imports/${importId}/cancel`, { method: "POST" }),
+  migrate: (importId: number, tables?: string[]) =>
+    request<{ migrationId: number; report: Report }>(`/api/imports/${importId}/migrate`, json({ tables })),
   migrations: () => request<{ migrations: Migration[] }>("/api/migrations"),
+  resumeMigration: (migrationId: number, tables?: string[]) =>
+    request<{ migration: Migration; report: Report }>(`/api/migrations/${migrationId}/resume`, json({ tables })),
+  rerunMigration: (migrationId: number, payload?: FormData | { tables?: string[] }) =>
+    payload instanceof FormData
+      ? request<{ migration: Migration; report: Report }>(`/api/migrations/${migrationId}/rerun`, { method: "POST", body: payload })
+      : request<{ migration: Migration; report: Report }>(`/api/migrations/${migrationId}/rerun`, json(payload ?? {})),
+  cancelMigration: (migrationId: number) =>
+    request<{ migration: Migration; report: Report }>(`/api/migrations/${migrationId}/cancel`, { method: "POST" }),
+  deleteMigration: (migrationId: number) =>
+    request<{ ok: boolean }>(`/api/migrations/${migrationId}`, { method: "DELETE" }),
   records: (tableId: number, search: string, sort: string, dir: string, page: number) =>
     request<{ records: { id: number; data: RowData }[]; total: number; page: number; perPage: number }>(
       `/api/tables/${tableId}/records?search=${encodeURIComponent(search)}&sort=${encodeURIComponent(sort)}&dir=${dir}&page=${page}&perPage=25`),
   createRecord: (tableId: number, data: RowData) =>
-    request<{ id: number }>(`/api/tables/${tableId}/records`, json(data)),
+    request<{ id: number; data: RowData }>(`/api/tables/${tableId}/records`, json(data)),
   updateRecord: (tableId: number, recordId: number, data: RowData) =>
-    request<{ id: number }>(`/api/tables/${tableId}/records/${recordId}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
-    }),
+    request<{ id: number; data: RowData }>(`/api/tables/${tableId}/records/${recordId}`, json(data, "PATCH")),
   deleteRecord: (tableId: number, recordId: number) =>
-    request<{ ok: boolean }>(`/api/tables/${tableId}/records/${recordId}`, { method: "DELETE" }),
+    request<{ ok: boolean; deleted: RowData }>(`/api/tables/${tableId}/records/${recordId}`, { method: "DELETE" }),
   billing: () => request<{ plan: string; providers: { stripe: boolean; mercadopago: boolean }; subscriptions: BillingSub[] }>("/api/billing"),
   checkout: (plan: string, provider: string, installments: number, payPercent: number) =>
     request<{ url: string }>("/api/billing/checkout", json({ plan, provider, installments, payPercent })),
+  payRemaining: (subscriptionId: number) =>
+    request<{ url: string }>(`/api/billing/subscriptions/${subscriptionId}/pay-remaining`, { method: "POST" }),
+  cancelSubscription: (subscriptionId: number) =>
+    request<{ ok: boolean; preservedPaidCents: number }>(`/api/billing/subscriptions/${subscriptionId}/cancel`, { method: "POST" }),
 };
 
 export async function download(path: string, filename: string): Promise<void> {

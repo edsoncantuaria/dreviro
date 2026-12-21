@@ -1,0 +1,23 @@
+.landing { max-width: 1240px; margin: 0 auto; padding: 0 24px 48px; display: flex; flex-direction: column; gap: 72px; }
+.land-top { display: flex; align-items: center; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.land-hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 32px; align-items: end; margin-bottom: -40px; }
+.hero-copy { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; } .hero-copy h1 { font-size: clamp(30px, 4.6vw, 52px); line-height: 1.08; letter-spacing: -0.02em; max-width: 16ch; }
+.hero-copy p { font-size: 17px; color: var(--ink-2); max-width: 58ch; }
+.hero-facts { display: flex; flex-direction: column; border-left: 3px solid var(--ink); } .hero-facts li { padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.demo { background: var(--surface-2); border: 1px solid var(--ink-2); border-radius: var(--r-2); padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.demo-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .demo-after { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-2); padding: 12px; }
+.demo-tabs { display: flex; gap: 12px; flex-wrap: wrap; } .demo-hint, .demo-foot { padding: 4px 4px; }
+.land-types, .land-plans, .land-flow, .land-faq { display: flex; flex-direction: column; gap: 14px; } .land-types h2, .land-flow h2, .land-plans h2, .land-faq h2 { font-size: 26px; letter-spacing: -0.01em; }
+.type-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; } .type-row { display: grid; grid-template-columns: 110px 20px 90px 1fr; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.type-row .web { color: var(--signal-ink); }
+.land-flow dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; } .land-flow dl > div { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 14px 0; border-top: 1px solid var(--ink); } .land-flow dt { font-weight: 600; } .land-flow dd { margin: 0; color: var(--ink-2); }
+.land-foot { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding: 28px; background: var(--ink); color: #fff; border-radius: var(--r-2); } .land-foot .muted { color: #b5bdca; } .land-foot strong { font-size: 20px; font-weight: 600; }
+.land-foot .btn-primary { background: #fff; color: var(--ink); } .land-foot .btn-primary:hover { background: #dde1e8; }
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity 400ms var(--ease), transform 400ms var(--ease); } .reveal.in { opacity: 1; transform: none; }
+.reveal .type-row { opacity: 0; transform: translateY(6px); transition: opacity 300ms var(--ease), transform 300ms var(--ease); transition-delay: calc(var(--i) * 35ms); } .reveal.in .type-row { opacity: 1; transform: none; }
+@media (max-width: 900px) {
+  .landing { padding: 0 16px 32px; gap: 48px; } .land-hero { grid-template-columns: 1fr; margin-bottom: 0; } .type-grid, .land-flow dl { grid-template-columns: 1fr; } .land-flow dl > div { grid-template-columns: 1fr; gap: 4px; }
+  .type-row { grid-template-columns: 90px 18px 80px 1fr; } .land-foot { padding: 20px; } .land-foot .btn { width: 100%; }
+  .landing .demo .bench { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .reveal, .reveal .type-row { opacity: 1; transform: none; } }
