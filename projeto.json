@@ -1,1 +1,41 @@
-{"nome":"Datvik","slug":"datvik","descricao":"Migra banco Microsoft Access (.mdb/.accdb) para a web: inspeciona tabelas, campos e tipos na folha de migracao, edita registros no navegador e exporta CSV, JSON ou SQL.","paleta":["#073B4C campo-ciano-petroleo","#04222E campo-profundo","#F2B705 ambar-sinal-acao","#E8ECEC app-fundo","#F7F9F9 superficie","#10181B tinta","#0B6E6E migrado-petroleo","#8A5A00 aviso-ambar-escuro","#A4133C erro-magenta-tinta"],"fontes":["Public Sans"],"forma":"fichario de transferencia com abas laterais escalonadas e folha pautada com filete duplo no topo, raio 6-8 sem pilula","navegacao":"abas de fichario na lateral esquerda com nome das tabelas, barra inferior no celular, tela principal e a folha de migracao","anti_padrao":["hero em 2 colunas","grade de cards iguais","sidebar padrao","pastel dominante","trio clonado"],"campo":"ciano-petroleo profundo na landing e nas abas do app, folha clara pautada por cima, ambar contido em CTA e aba ativa","layout":"Forma: abas escalonadas + folha pautada; Navegacao: tabelas sao as abas do fichario; Campo: petroleo dominante; animacao-assinatura: folha desliza da aba e assenta na grade, reduced-motion troca direto"}
+{
+  "nome": "Dreviro",
+  "slug": "dreviro",
+  "ex_nome": "Datvik",
+  "descricao": "Migra bancos Microsoft Access (.mdb/.accdb) para a web: inspeciona tabelas, campos e tipos na bancada de conversao, migra subconjuntos ou o banco completo, edita registros validados por tipo e exporta CSV, JSON, SQL e relatorio.",
+  "fingerprint": {
+    "layout_composicao": "Bancada de conversao em 3 zonas (trilho colapsavel de tabelas + matriz central campo Access -> tipo web -> SQL com avisos sob demanda e grade densa de registros + inspetor lateral sob demanda com DDL e pendencias); no celular 390px lista de tabelas -> detalhe empilhado. Landing assimetrica com bancada interativa real executando as regras de conversao sobre esquema de exemplo rotulado.",
+    "tipografia": "Encode Sans Variable (400/500/600, peso max 600) para interface e titulos + Inconsolata Variable (400/500/600, tabular-nums) para tipos Access/web/SQL, DDL, contagens, tamanhos e valores; ambas locais via @fontsource-variable sem CDN.",
+    "cor_campo": "Cinza tecnico frio #E8EAED no trabalho, superficies #FFFFFF e #F4F6F9 com bordas #CFD5DF, sidebar tinta #171A21 restrita a navegacao, tinta de texto #171A21/#4A5565, acento azul-sinal #0052CC (contraste AA 7.3:1) contido em CTA primario unico, foco e linha ativa; verde #0B6B3A so migrado/pago, ambar #8F4E00 so aviso de tipo/parcial, vermelho #B42318 so erro/cancelado.",
+    "forma": "Geometria retangular de bancada tecnica com raio max 6px (4px em celulas de tipo/controles, 6px em paineis/modais), zero pilula, zero sombra decorativa, zero folha pautada/filete duplo; selo quadrado #171A21 raio 6px com DatabaseZap (lucide-static).",
+    "navegacao": "Sidebar escura #171A21 colapsavel para coluna so-icones (216px <-> 60px, estado persistido, tooltip proprio acessivel e aria-label) sem numeracao ou contador nos destinos (Migracoes, Nova migracao, Registros, Exportacoes, Planos, Conta); barra inferior fixa >=44px no celular 390px.",
+    "movimento": "Linhas de mapeamento Access -> web -> SQL assentam em sequencia curta (transform/opacity, 180-240ms cubic-bezier(0.2,0.8,0.2,1), stagger 35ms) acendendo marcador lateral de 2px ao migrar; prefers-reduced-motion exibe estado final estatico."
+  },
+  "paleta": [
+    "#E8EAED trabalho-cinza-tecnico",
+    "#FFFFFF superficie",
+    "#F4F6F9 superficie-sutil",
+    "#171A21 tinta-e-sidebar",
+    "#4A5565 texto-secundario",
+    "#0052CC azul-sinal-acao",
+    "#0B6B3A migrado-pago",
+    "#8F4E00 aviso-tipo-parcial",
+    "#B42318 erro-cancelado"
+  ],
+  "fontes": [
+    "Encode Sans Variable",
+    "Inconsolata Variable"
+  ],
+  "icone": "DatabaseZap (lucide-static)",
+  "forma": "bancada de conversao retangular com matriz campo Access -> tipo web -> SQL, raio 4-6px sem pilula e sem sombra decorativa",
+  "navegacao": "sidebar tinta #171A21 colapsavel para coluna so-icones (216px/60px) sem contadores em menu, barra inferior fixa no celular 390px",
+  "anti_padrao": [
+    "fichario com abas escalonadas e folha pautada",
+    "campo ciano-petroleo saturado dominante",
+    "hero centralizado SaaS com gradiente/aurora/blob",
+    "grade de 3 cards iguais",
+    "branco puro + Inter + CTA preto"
+  ],
+  "campo": "cinza tecnico #E8EAED no trabalho e na landing com superficies #FFFFFF/#F4F6F9, sidebar #171A21 restrita a navegacao e azul-sinal #0052CC contido em acao primaria e foco",
+  "layout": "Forma: bancada retangular raio 4-6px + DatabaseZap; Navegacao: sidebar tinta #171A21 colapsavel 216/60px + barra inferior mobile; Campo: cinza tecnico #E8EAED com azul-sinal #0052CC; Movimento: linhas de mapeamento Access -> web -> SQL assentam com transform/opacity, reduced-motion estatico"
+}

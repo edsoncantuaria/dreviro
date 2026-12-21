@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 — 2026-12-21
+
+- Produto renomeado para Dreviro (antes Datvik); identificadores antigos
+  (`DATVIK_DB`, `data/datvik.db`, cookie `datvik_session`) seguem lidos.
+- Migração parcial e retomada sem duplicar, reexecução com arquivo corrigido,
+  cancelamento e exclusão preservando cobranças e recibos.
+- Relatório e recibo baixáveis, cobrança do saldo restante, webhooks
+  idempotentes, exportação completa da conta.
+- Interface nova (bancada de conversão) com controles próprios, sidebar
+  colapsável, pt-BR/en/es e landing com prova de interface real.
+
 ## 1.0.0 — 2026-12-12
 
 - Migração de bancos Microsoft Access (.mdb/.accdb) para a web: inspeção de
